@@ -12,18 +12,21 @@ import '../widgets/oscars_app_drawer_widget.dart';
 
 final _selectedYearProvider = StateProvider<int?>((ref) => null);
 
-// Define a constant for the sentinel value for "All Years"
+// Define constants for the sentinel values for "All Years" and "All Decades"
 const int kAllYears = -1;
+const int kAllDecades = -1;
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedDecade = ref.watch(selectedDecadeProvider);
+  final selectedDecade = ref.watch(selectedDecadeProvider);
     final availableDecadesAsync = ref.watch(availableDecadesProvider);
     final oscarsByDecadeAsync = ref.watch(
-      oscarsByDecadeProvider(selectedDecade ?? 2020),
+      selectedDecade == kAllDecades || selectedDecade == null
+          ? oscarsByDecadeProvider(kAllDecades)
+          : oscarsByDecadeProvider(selectedDecade),
     );
     final selectedCategory = ref.watch(_selectedCategoryProvider);
     final showOnlyWinners = ref.watch(_showOnlyWinnersProvider);
@@ -40,22 +43,34 @@ class HomeScreen extends ConsumerWidget {
             data: (decades) {
               final sortedDecades = [...decades]
                 ..sort((a, b) => b.compareTo(a));
-              if (selectedDecade == null && sortedDecades.isNotEmpty) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  ref.read(selectedDecadeProvider.notifier).state =
-                      sortedDecades.first;
-                });
-              }
               return PopupMenuButton<int>(
                 onSelected: (decade) {
-                  ref.read(selectedDecadeProvider.notifier).state = decade;
+                  ref.read(selectedDecadeProvider.notifier).state =
+                      decade == kAllDecades ? kAllDecades : decade;
                 },
-                itemBuilder: (context) => sortedDecades
-                    .map(
-                      (decade) => PopupMenuItem(
+                itemBuilder: (context) {
+                  final items = <PopupMenuEntry<int>>[];
+                  items.add(
+                    PopupMenuItem<int>(
+                      value: kAllDecades,
+                      child: Text(
+                        'All Decades' +
+                            ((selectedDecade == kAllDecades || selectedDecade == null) ? '  ✓' : ''),
+                        style: TextStyle(
+                          fontWeight: selectedDecade == kAllDecades || selectedDecade == null
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
+                      ),
+                    ),
+                  );
+                  items.add(const PopupMenuDivider());
+                  for (final decade in sortedDecades) {
+                    items.add(
+                      PopupMenuItem<int>(
                         value: decade,
                         child: Text(
-                          '${decade}s',
+                          '${decade}s' + (decade == selectedDecade ? '  ✓' : ''),
                           style: TextStyle(
                             fontWeight: decade == selectedDecade
                                 ? FontWeight.bold
@@ -63,17 +78,19 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                    )
-                    .toList(),
+                    );
+                  }
+                  return items;
+                },
                 child: Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        selectedDecade != null
-                            ? '${selectedDecade}s'
-                            : 'Select Decade',
+                        selectedDecade == kAllDecades || selectedDecade == null
+                            ? 'All Decades'
+                            : '${selectedDecade}s',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const Icon(Icons.arrow_drop_down),
@@ -89,7 +106,7 @@ class HomeScreen extends ConsumerWidget {
           oscarsByDecadeAsync.when(
             data: (oscars) {
               final availableYears =
-                  oscars.map((o) => o.yearFilm).toSet().toList()..sort();
+                  oscars.map((o) => o.yearFilm).toSet().toList()..sort((a, b) => b.compareTo(a));
 
               // Updated Year dropdown using non-nullable int with a sentinel value for "All Years"
               return PopupMenuButton<int>(
@@ -248,18 +265,20 @@ class HomeScreen extends ConsumerWidget {
             child: oscarsByDecadeAsync.when(
               data: (oscars) {
                 final filtered = oscars.where((oscar) {
-                  final yearMatch =
-                      selectedYear == null || oscar.yearFilm == selectedYear;
+                  final decadeMatch = selectedDecade == kAllDecades || selectedDecade == null
+                      ? true
+                      : (oscar.yearFilm ~/ 10) * 10 == selectedDecade;
+                  final yearMatch = selectedYear == null || oscar.yearFilm == selectedYear;
                   if (selectedCategory == null) {
-                    return yearMatch &&
+                    return decadeMatch && yearMatch &&
                         (showOnlyWinners ? oscar.winner == true : true);
                   } else if (selectedCategory == '__ACTING__') {
                     // Special filter for all acting nominations using className
-                    return yearMatch &&
+                    return decadeMatch && yearMatch &&
                         oscar.className?.toLowerCase() == 'acting' &&
                         (showOnlyWinners ? oscar.winner == true : true);
                   } else {
-                    return yearMatch &&
+                    return decadeMatch && yearMatch &&
                         oscar.canonCategory == selectedCategory &&
                         (showOnlyWinners ? oscar.winner == true : true);
                   }

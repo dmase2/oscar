@@ -89,6 +89,12 @@ final oscarsByDecadeProvider = FutureProvider.family<List<OscarWinner>, int>((
   decade,
 ) async {
   final allOscars = await ref.read(oscarDataProvider.future);
+  
+  // If decade is -1 (kAllDecades), return all oscars
+  if (decade == -1) {
+    return allOscars;
+  }
+  
   final endYear = decade + 9;
   return allOscars
       .where((o) => o.yearFilm >= decade && o.yearFilm <= endYear)
