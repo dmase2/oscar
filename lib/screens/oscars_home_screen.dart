@@ -21,7 +21,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-  final selectedDecade = ref.watch(selectedDecadeProvider);
+    final selectedDecade = ref.watch(selectedDecadeProvider);
     final availableDecadesAsync = ref.watch(availableDecadesProvider);
     final oscarsByDecadeAsync = ref.watch(
       selectedDecade == kAllDecades || selectedDecade == null
@@ -54,10 +54,11 @@ class HomeScreen extends ConsumerWidget {
                     PopupMenuItem<int>(
                       value: kAllDecades,
                       child: Text(
-                        'All Decades' +
-                            ((selectedDecade == kAllDecades || selectedDecade == null) ? '  ✓' : ''),
+                        'All Decades${(selectedDecade == kAllDecades || selectedDecade == null) ? '  ✓' : ''}',
                         style: TextStyle(
-                          fontWeight: selectedDecade == kAllDecades || selectedDecade == null
+                          fontWeight:
+                              selectedDecade == kAllDecades ||
+                                  selectedDecade == null
                               ? FontWeight.bold
                               : FontWeight.normal,
                         ),
@@ -70,7 +71,7 @@ class HomeScreen extends ConsumerWidget {
                       PopupMenuItem<int>(
                         value: decade,
                         child: Text(
-                          '${decade}s' + (decade == selectedDecade ? '  ✓' : ''),
+                          '${decade}s${decade == selectedDecade ? '  ✓' : ''}',
                           style: TextStyle(
                             fontWeight: decade == selectedDecade
                                 ? FontWeight.bold
@@ -106,7 +107,8 @@ class HomeScreen extends ConsumerWidget {
           oscarsByDecadeAsync.when(
             data: (oscars) {
               final availableYears =
-                  oscars.map((o) => o.yearFilm).toSet().toList()..sort((a, b) => b.compareTo(a));
+                  oscars.map((o) => o.yearFilm).toSet().toList()
+                    ..sort((a, b) => b.compareTo(a));
 
               // Updated Year dropdown using non-nullable int with a sentinel value for "All Years"
               return PopupMenuButton<int>(
@@ -265,20 +267,25 @@ class HomeScreen extends ConsumerWidget {
             child: oscarsByDecadeAsync.when(
               data: (oscars) {
                 final filtered = oscars.where((oscar) {
-                  final decadeMatch = selectedDecade == kAllDecades || selectedDecade == null
+                  final decadeMatch =
+                      selectedDecade == kAllDecades || selectedDecade == null
                       ? true
                       : (oscar.yearFilm ~/ 10) * 10 == selectedDecade;
-                  final yearMatch = selectedYear == null || oscar.yearFilm == selectedYear;
+                  final yearMatch =
+                      selectedYear == null || oscar.yearFilm == selectedYear;
                   if (selectedCategory == null) {
-                    return decadeMatch && yearMatch &&
+                    return decadeMatch &&
+                        yearMatch &&
                         (showOnlyWinners ? oscar.winner == true : true);
                   } else if (selectedCategory == '__ACTING__') {
                     // Special filter for all acting nominations using className
-                    return decadeMatch && yearMatch &&
+                    return decadeMatch &&
+                        yearMatch &&
                         oscar.className?.toLowerCase() == 'acting' &&
                         (showOnlyWinners ? oscar.winner == true : true);
                   } else {
-                    return decadeMatch && yearMatch &&
+                    return decadeMatch &&
+                        yearMatch &&
                         oscar.canonCategory == selectedCategory &&
                         (showOnlyWinners ? oscar.winner == true : true);
                   }
