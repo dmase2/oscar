@@ -117,6 +117,10 @@ class MovieDetailScreen extends StatelessWidget {
           ),
         ),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
       drawer: const OscarsAppDrawer(),
       body: GestureDetector(
@@ -343,7 +347,7 @@ class MovieDetailScreen extends StatelessWidget {
                                     ),
                                     elevation: 2,
                                     child: Padding(
-                                      padding: const EdgeInsets.all(12.0),
+                                      padding: const EdgeInsets.all(5.0),
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,

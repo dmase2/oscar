@@ -66,22 +66,7 @@ class _PosterImageWidgetState extends State<PosterImageWidget> {
         cursor: SystemMouseCursors.click,
         child: Tooltip(
           message: 'Click for Details',
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Expanded(child: Image.asset(assetPath, fit: BoxFit.contain)),
-              const SizedBox(height: 8),
-              Text(
-                'No poster found',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withOpacity(0.6),
-                ),
-              ),
-            ],
-          ),
+          child: Center(child: Image.asset(assetPath, fit: BoxFit.contain)),
         ),
       );
     }

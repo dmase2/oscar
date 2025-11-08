@@ -8,6 +8,7 @@ class PosterCacheEntry {
   /// Key format: '<film>_<year>'
   String cacheKey;
   String? posterUrl;
+  @Property(type: PropertyType.date)
   DateTime updatedAt;
 
   PosterCacheEntry({

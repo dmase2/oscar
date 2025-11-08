@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.1.0
 
 environment:
-  sdk: ^3.8.1
+  sdk: '>=3.9.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -28,8 +28,11 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  build_runner: ^2.4.9
-  objectbox_generator: any
+  build_runner: ^2.7.1
+  objectbox_generator: ^5.0.0
+
+dependency_overrides:
+  source_gen: ^4.0.2
 
 flutter:
   uses-material-design: true

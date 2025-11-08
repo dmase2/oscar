@@ -29,6 +29,7 @@ class MovieCard extends StatefulWidget {
 class _MovieCardState extends State<MovieCard> {
   bool _revealed = false;
   Object? _lastFilterKey;
+  bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -123,101 +124,110 @@ class _MovieCardState extends State<MovieCard> {
     final allOscars = widget.allOscars;
     final currentIndex = widget.currentIndex;
     final isWinner = oscar.winner == true;
-    return Card(
-      elevation: isWinner ? 10 : 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: isWinner
-            ? const BorderSide(
-                color: Color.fromARGB(255, 190, 140, 2),
-                width: 3,
-              ) // Gold
-            : BorderSide.none,
-      ),
-      shadowColor: isWinner
-          ? const Color.fromARGB(255, 198, 162, 4)
-          : Theme.of(context).colorScheme.shadow,
-      child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => MovieDetailScreen(
-                oscar: oscar,
-                allOscars: allOscars,
-                currentIndex: currentIndex,
-              ),
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) => setState(() => _isPressed = false),
+      onTapCancel: () => setState(() => _isPressed = false),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => MovieDetailScreen(
+              oscar: oscar,
+              allOscars: allOscars,
+              currentIndex: currentIndex,
             ),
-          );
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Hero(
-                tag:
-                    'poster_${oscar.film}_${oscar.yearFilm}_${oscar.name}_${oscar.hashCode}',
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(4),
-                  ),
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: Tooltip(
-                      message: 'Click for Details',
-                      child: Container(
-                        width: double.infinity,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerHighest,
-                        child: SizedBox.expand(
-                          child: PosterImageWidget(oscar: oscar),
+          ),
+        );
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 100),
+        transform: _isPressed
+            ? Matrix4.translationValues(0, 2, 0)
+            : Matrix4.translationValues(0, 0, 0),
+        child: Card(
+          elevation: _isPressed ? 0 : (isWinner ? 6 : 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: isWinner
+                ? const BorderSide(
+                    color: Color.fromARGB(255, 190, 140, 2),
+                    width: 1,
+                  ) // Gold
+                : BorderSide.none,
+          ),
+          shadowColor: isWinner
+              ? const Color.fromARGB(255, 198, 162, 4)
+              : Theme.of(context).colorScheme.shadow,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Hero(
+                  tag:
+                      'poster_${oscar.film}_${oscar.yearFilm}_${oscar.name}_${oscar.hashCode}',
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(4),
+                    ),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: Tooltip(
+                        message: 'Click for Details',
+                        child: Container(
+                          width: double.infinity,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                          child: SizedBox.expand(
+                            child: PosterImageWidget(oscar: oscar),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    OscarUtils.getCardTitle(oscar),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
+              Padding(
+                padding: const EdgeInsets.all(5.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      OscarUtils.getCardTitle(oscar),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${oscar.yearFilm}  ${oscar.winner ? '🏆' : ''}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontSize: 10,
+                    const SizedBox(height: 4),
+                    Text(
+                      '${oscar.yearFilm}  ${oscar.winner ? '🏆' : ''}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 10,
+                      ),
                     ),
-                  ),
-                  Text(
-                    OscarUtils.shouldShowSongDetail(oscar)
-                        ? '${oscar.detail} - ${oscar.name}'
-                        : oscar.name,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withOpacity(0.6),
-                      fontSize: 10,
+                    Text(
+                      OscarUtils.shouldShowSongDetail(oscar)
+                          ? '${oscar.detail} - ${oscar.name}'
+                          : oscar.name,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withOpacity(0.6),
+                        fontSize: 10,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

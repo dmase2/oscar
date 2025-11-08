@@ -34,9 +34,20 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(showOnlyWinners ? 'Oscar Winners' : 'Oscar Nominees'),
+        title: Text(
+          'Oscar Nominations',
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
+        ),
+        centerTitle: false,
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         toolbarHeight: 60, // Reset to default or smaller height
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu, size: 20),
+            padding: const EdgeInsets.all(8),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
         actions: [
           // Decade dropdown (PopupMenuButton style)
           availableDecadesAsync.when(
@@ -92,7 +103,10 @@ class HomeScreen extends ConsumerWidget {
                         selectedDecade == kAllDecades || selectedDecade == null
                             ? 'All Decades'
                             : '${selectedDecade}s',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.normal,
+                          fontSize: 12,
+                        ),
                       ),
                       const Icon(Icons.arrow_drop_down),
                     ],
@@ -181,7 +195,10 @@ class HomeScreen extends ConsumerWidget {
                         selectedYear == null
                             ? 'All Years'
                             : selectedYear.toString(),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.normal,
+                          fontSize: 12,
+                        ),
                       ),
                       const Icon(Icons.arrow_drop_down),
                     ],
@@ -214,8 +231,8 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
+                      horizontal: 12,
+                      vertical: 2,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.max,
@@ -367,15 +384,6 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 }
-
-// final availableCategories = [
-//   'ACTOR',
-//   'ACTRESS',
-//   'DIRECTOR',
-//   'BEST PICTURE',
-//   'CINEMATOGRAPHY',
-//   'VISUAL EFFECTS',
-// ];
 
 final priorityCategories = [
   'ACTOR IN A LEADING ROLE',
