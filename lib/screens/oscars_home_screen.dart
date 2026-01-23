@@ -10,7 +10,16 @@ import '../widgets/category_dropdown_widget.dart';
 import '../widgets/oscar_movie_grid_widget.dart';
 import '../widgets/oscars_app_drawer_widget.dart';
 
-final _selectedYearProvider = StateProvider<int?>((ref) => null);
+final _selectedYearProvider = NotifierProvider<_SelectedYearNotifier, int?>(
+  _SelectedYearNotifier.new,
+);
+
+class _SelectedYearNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void set(int? value) => state = value;
+}
 
 // Define constants for the sentinel values for "All Years" and "All Decades"
 const int kAllYears = -1;
@@ -56,8 +65,9 @@ class HomeScreen extends ConsumerWidget {
                 ..sort((a, b) => b.compareTo(a));
               return PopupMenuButton<int>(
                 onSelected: (decade) {
-                  ref.read(selectedDecadeProvider.notifier).state =
-                      decade == kAllDecades ? kAllDecades : decade;
+                  ref
+                      .read(selectedDecadeProvider.notifier)
+                      .set(decade == kAllDecades ? kAllDecades : decade);
                 },
                 itemBuilder: (context) {
                   final items = <PopupMenuEntry<int>>[];
@@ -128,9 +138,9 @@ class HomeScreen extends ConsumerWidget {
               return PopupMenuButton<int>(
                 onSelected: (year) {
                   if (year == kAllYears) {
-                    ref.read(_selectedYearProvider.notifier).state = null;
+                    ref.read(_selectedYearProvider.notifier).set(null);
                   } else {
-                    ref.read(_selectedYearProvider.notifier).state = year;
+                    ref.read(_selectedYearProvider.notifier).set(year);
                   }
                 },
                 itemBuilder: (context) => [
@@ -247,9 +257,8 @@ class HomeScreen extends ConsumerWidget {
                             categoryList: canonCategories,
                             onChanged: (value) {
                               ref
-                                      .read(_selectedCategoryProvider.notifier)
-                                      .state =
-                                  value;
+                                  .read(_selectedCategoryProvider.notifier)
+                                  .set(value);
                             },
                             hintText: 'Filter by category',
                             showAllOscars: false,
@@ -264,9 +273,8 @@ class HomeScreen extends ConsumerWidget {
                               value: showOnlyWinners,
                               onChanged: (value) {
                                 ref
-                                        .read(_showOnlyWinnersProvider.notifier)
-                                        .state =
-                                    value;
+                                    .read(_showOnlyWinnersProvider.notifier)
+                                    .set(value);
                               },
                             ),
                           ],
@@ -396,8 +404,39 @@ final priorityCategories = [
   'WRITING (Adapted Screenplay)',
   'WRITING (Original Screenplay)',
 ];
-final selectedCategoriesProvider = StateProvider<List<String>>((ref) => []);
+final selectedCategoriesProvider =
+    NotifierProvider<_SelectedCategoriesNotifier, List<String>>(
+      _SelectedCategoriesNotifier.new,
+    );
 
-final _selectedCategoryProvider = StateProvider<String?>((ref) => null);
+class _SelectedCategoriesNotifier extends Notifier<List<String>> {
+  @override
+  List<String> build() => [];
 
-final _showOnlyWinnersProvider = StateProvider<bool>((ref) => true);
+  void set(List<String> value) => state = value;
+}
+
+final _selectedCategoryProvider =
+    NotifierProvider<_SelectedCategoryNotifier, String?>(
+      _SelectedCategoryNotifier.new,
+    );
+
+class _SelectedCategoryNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? value) => state = value;
+}
+
+final _showOnlyWinnersProvider =
+    NotifierProvider<_ShowOnlyWinnersNotifier, bool>(
+      _ShowOnlyWinnersNotifier.new,
+    );
+
+class _ShowOnlyWinnersNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void toggle() => state = !state;
+  void set(bool value) => state = value;
+}

@@ -3,8 +3,8 @@ import 'lib/services/database_service.dart';
 
 void main() async {
   // Mock the rootBundle for testing
-  const String testCsvData =
-      '''Year,Title,Domestic,International,Worldwide,ImdbID,URL
+  // const String testCsvData =
+  '''Year,Title,Domestic,International,Worldwide,ImdbID,URL
 1977,Star Wars: Episode IV - A New Hope,\$307,263,857,\$0,\$307,263,857,tt0076759,https://www.boxofficemojo.com/release/rl2759034369/?ref_=bo_yld_table_1
 1977,Close Encounters of the Third Kind,\$116,395,460,\$781,\$116,396,241,tt0075860,https://www.boxofficemojo.com/release/rl340428289/?ref_=bo_yld_table_9
 1977,Saturday Night Fever,\$94,213,184,\$1,152,\$94,214,336,tt0076666,https://www.boxofficemojo.com/release/rl2926544385/?ref_=bo_yld_table_8''';

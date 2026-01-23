@@ -25,8 +25,8 @@ class ObjectBox {
     if (_instance != null) {
       return _instance!;
     }
-    // Use a separate directory for BoxOffice store
-    final documentsDirectory = await getApplicationDocumentsDirectory();
+    // Use Application Support directory which is accessible in sandbox
+    final documentsDirectory = await getApplicationSupportDirectory();
     final boxOfficeDir = Directory('${documentsDirectory.path}/boxoffice_data');
     if (!await boxOfficeDir.exists()) {
       await boxOfficeDir.create(recursive: true);

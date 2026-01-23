@@ -128,7 +128,17 @@ _StatisticsResult _computeStatistics({
 }
 
 /// Provider for the currently selected category filter.
-final _selectedCategoryProvider = StateProvider<String?>((ref) => null);
+final _selectedCategoryProvider =
+    NotifierProvider<_SelectedCategoryNotifier, String?>(
+      _SelectedCategoryNotifier.new,
+    );
+
+class _SelectedCategoryNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? value) => state = value;
+}
 
 /// Displays Oscar statistics with category and group filtering.
 class StatisticsScreen extends ConsumerWidget {
@@ -182,7 +192,7 @@ class StatisticsScreen extends ConsumerWidget {
             selectedCategory: selectedCategory,
             categoryList: categoryList,
             onChanged: (value) {
-              ref.read(_selectedCategoryProvider.notifier).state = value;
+              ref.read(_selectedCategoryProvider.notifier).set(value);
             },
             hintText: 'Filter by category',
           ),

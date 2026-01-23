@@ -4,14 +4,33 @@ import '../models/oscar_winner.dart';
 import '../services/build_oscar_winner.dart';
 import '../services/database_service.dart';
 
-final learnModeProvider = StateProvider<bool>((ref) => false);
+final learnModeProvider = NotifierProvider<_LearnModeNotifier, bool>(
+  _LearnModeNotifier.new,
+);
+
+class _LearnModeNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+  void set(bool value) => state = value;
+}
 
 final databaseServiceProvider = Provider<DatabaseService>((ref) {
   return DatabaseService.instance;
 });
 
 // State provider to track database refresh state - increment to force reload
-final databaseRefreshProvider = StateProvider<int>((ref) => 0);
+final databaseRefreshProvider = NotifierProvider<_DatabaseRefreshNotifier, int>(
+  _DatabaseRefreshNotifier.new,
+);
+
+class _DatabaseRefreshNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void refresh() => state++;
+}
 
 final oscarDataProvider = FutureProvider<List<OscarWinner>>((ref) async {
   final dbService = ref.read(databaseServiceProvider);
@@ -71,7 +90,7 @@ final refreshOscarDataProvider = Provider<void Function()>((ref) {
     final dbService = ref.read(databaseServiceProvider);
 
     // Increment refresh counter to invalidate oscarDataProvider
-    ref.read(databaseRefreshProvider.notifier).state++;
+    ref.read(databaseRefreshProvider.notifier).refresh();
 
     // Provide helpful debug info
     final count = dbService.getAllOscarWinners().length;
@@ -119,4 +138,13 @@ final availableDecadesProvider = FutureProvider<List<int>>((ref) async {
   return sortedDecades;
 });
 
-final selectedDecadeProvider = StateProvider<int?>((ref) => null);
+final selectedDecadeProvider = NotifierProvider<_SelectedDecadeNotifier, int?>(
+  _SelectedDecadeNotifier.new,
+);
+
+class _SelectedDecadeNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void set(int? value) => state = value;
+}

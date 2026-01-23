@@ -121,7 +121,7 @@ class _LearnModeSwitch extends ConsumerWidget {
         Switch(
           value: learnMode,
           onChanged: (value) {
-            ref.read(learnModeProvider.notifier).state = value;
+            ref.read(learnModeProvider.notifier).set(value);
           },
         ),
       ],

@@ -1,17 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final shadeOpacityProvider =
-    StateNotifierProvider<ShadeOpacityNotifier, double>(
-      (ref) => ShadeOpacityNotifier(),
-    );
+final shadeOpacityProvider = NotifierProvider<ShadeOpacityNotifier, double>(
+  ShadeOpacityNotifier.new,
+);
 
-class ShadeOpacityNotifier extends StateNotifier<double> {
+class ShadeOpacityNotifier extends Notifier<double> {
   static const String _key = 'shade_opacity';
   static const double _defaultOpacity = 0.5;
 
-  ShadeOpacityNotifier() : super(_defaultOpacity) {
+  @override
+  double build() {
     _loadOpacity();
+    return _defaultOpacity;
   }
 
   Future<void> _loadOpacity() async {
