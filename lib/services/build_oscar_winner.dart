@@ -9,9 +9,16 @@ class OscarWinnerFromNomineeCsvService {
   static Future<List<OscarWinner>> loadOscarWinnersFromNomineeCsv({
     String inputCsv = 'assets/data/oscar_nominee.csv',
   }) async {
+    final input = await rootBundle.loadString(inputCsv);
+    return loadOscarWinnersFromCsvString(input);
+  }
+
+  static Future<List<OscarWinner>> loadOscarWinnersFromCsvString(
+    String input, {
+    bool saveNominees = true,
+  }) async {
     // NOTE: For multiline fields (e.g., notes/citations), the CSV must be RFC 4180-compliant:
     // fields with newlines must be quoted. CsvToListConverter with eol: null will handle this.
-    final input = await rootBundle.loadString(inputCsv);
     final rows =
         const CsvToListConverter(
           shouldParseNumbers: false,
@@ -148,12 +155,14 @@ class OscarWinnerFromNomineeCsvService {
     nomineesList.addAll(nomineeMap.values);
     print('Total unique nominees loaded: ${nomineesList.length}');
 
-    // Save nominees to ObjectBox database
-    try {
-      await DatabaseService.instance.insertNominees(nomineesList);
-      print('Successfully saved ${nomineesList.length} nominees to database');
-    } catch (e) {
-      print('Error saving nominees to database: $e');
+    if (saveNominees) {
+      // Save nominees to ObjectBox database
+      try {
+        await DatabaseService.instance.insertNominees(nomineesList);
+        print('Successfully saved ${nomineesList.length} nominees to database');
+      } catch (e) {
+        print('Error saving nominees to database: $e');
+      }
     }
 
     print('Total rows in CSV: ${rows.length}');

@@ -1,4 +1,5 @@
 import 'package:csv/csv.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../models/box_office_entry.dart';
@@ -144,6 +145,9 @@ class BoxOfficeService {
       );
     }
   }
+
+  @visibleForTesting
+  BoxOfficeEntry parseCsvRowForTest(List<dynamic> row) => _parseCSVRow(row);
 
   /// Get all box office entries
   List<BoxOfficeEntry> getAllBoxOfficeEntries() {

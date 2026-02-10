@@ -4,8 +4,10 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oscars/services/build_oscar_winner.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../design_system/design_system.dart';
 import '../models/oscar_winner.dart';
@@ -221,6 +223,36 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _openChangelog(BuildContext context) async {
+    try {
+      final changelog = await rootBundle.loadString('assets/CHANGELOG.md');
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Changelog'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: MarkdownBody(data: changelog, selectable: true),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to load changelog.')),
+      );
+    }
+  }
+
   /// Print box office entries in chunks of 50 to the console
   Future<void> _printBoxOfficeEntries(
     BuildContext context,
@@ -351,6 +383,27 @@ class SettingsScreen extends ConsumerWidget {
               text: 'Exit Application',
               onPressed: () => _exitApplication(context),
               variant: OscarButtonVariant.filled,
+              isFullWidth: true,
+            ),
+            const Divider(height: 32),
+            Text('About', style: Theme.of(context).textTheme.headlineMedium),
+            OscarSpacing.space2,
+            FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) {
+                final version = snapshot.data?.version ?? '—';
+                final buildNumber = snapshot.data?.buildNumber;
+                final buildSuffix = buildNumber == null || buildNumber.isEmpty
+                    ? ''
+                    : ' ($buildNumber)';
+                return Text('Version $version$buildSuffix');
+              },
+            ),
+            OscarSpacing.space2,
+            OscarButton(
+              text: 'View Changelog',
+              onPressed: () => _openChangelog(context),
+              variant: OscarButtonVariant.secondary,
               isFullWidth: true,
             ),
           ],

@@ -316,6 +316,21 @@ class HomeScreen extends ConsumerWidget {
                   }
                 }).toList();
 
+                filtered.sort((a, b) {
+                  final yearCompare = b.yearFilm.compareTo(a.yearFilm);
+                  if (yearCompare != 0) return yearCompare;
+
+                  final categoryCompare = a.canonCategory.compareTo(
+                    b.canonCategory,
+                  );
+                  if (categoryCompare != 0) return categoryCompare;
+
+                  final nameCompare = a.name.compareTo(b.name);
+                  if (nameCompare != 0) return nameCompare;
+
+                  return a.film.compareTo(b.film);
+                });
+
                 if (filtered.isEmpty) {
                   // Check if the database is completely empty
                   final dbService = ref.read(databaseServiceProvider);
