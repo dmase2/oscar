@@ -4,8 +4,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:markdown_widget/markdown_widget.dart';
 import 'package:oscars/services/build_oscar_winner.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -234,7 +234,7 @@ class SettingsScreen extends ConsumerWidget {
           content: SizedBox(
             width: double.maxFinite,
             child: SingleChildScrollView(
-              child: MarkdownBody(data: changelog, selectable: true),
+              child: MarkdownWidget(data: changelog),
             ),
           ),
           actions: [

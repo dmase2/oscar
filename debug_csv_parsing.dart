@@ -7,7 +7,7 @@ void main() async {
   final file = File('assets/data/all_boxoffice.csv');
   final csvData = await file.readAsString();
 
-  final rows = const CsvToListConverter().convert(csvData, eol: '\n');
+  final rows = const CsvDecoder().convert(csvData);
 
   print('Total rows: ${rows.length}');
   print('Header: ${rows[0]}');

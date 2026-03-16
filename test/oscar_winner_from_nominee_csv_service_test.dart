@@ -31,4 +31,51 @@ void main() {
     expect(second.nominee, 'Scott Rudin|Douglas Wick');
     expect(second.nomineeId, 'nm0929320|nm0940171');
   });
+
+  test('parses winner flag case-insensitively and keeps multiline fields', () async {
+    const csv =
+        'Ceremony,Year,Class,CanonicalCategory,Category,Film,FilmId,Name,Nominees,NomineeIds,Winner,Detail,Note,Citation\r\n'
+        '98,2025,Music,MUSIC (Original Song),Music (Original Song),KPop Demon Hunters,tt1234567,Music Team,Ejae,nm1111111,true,Golden,"Line 1\nLine 2",Source A\r\n';
+
+    final winners =
+        await OscarWinnerFromNomineeCsvService.loadOscarWinnersFromCsvString(
+          csv,
+          saveNominees: false,
+        );
+
+    expect(winners.length, 1);
+    expect(winners.first.winner, true);
+    expect(winners.first.note, 'Line 1\nLine 2');
+    expect(winners.first.citation, 'Source A');
+  });
+
+  test('handles slash year format by deriving ceremony year', () async {
+    const csv =
+        'Ceremony,Year,Class,CanonicalCategory,Category,Film,FilmId,Name,Nominees,NomineeIds,Winner,Detail,Note,Citation\r\n'
+        '1,1927/28,Acting,ACTOR IN A LEADING ROLE,ACTOR,The Last Command,tt0019071,Emil Jannings,Emil Jannings,nm0417837,TRUE,,,\r\n';
+
+    final winners =
+        await OscarWinnerFromNomineeCsvService.loadOscarWinnersFromCsvString(
+          csv,
+          saveNominees: false,
+        );
+
+    expect(winners.length, 1);
+    expect(winners.first.yearFilm, 1927);
+    expect(winners.first.yearCeremony, 1928);
+  });
+
+  test('skips rows when canonical category column is missing', () async {
+    const csv =
+        'Ceremony,Year,Class,Category,Film,FilmId,Name,Nominees,NomineeIds,Winner,Detail,Note,Citation\r\n'
+        '98,2025,Music,Music (Original Song),KPop Demon Hunters,tt1234567,Music Team,Ejae,nm1111111,TRUE,,,\r\n';
+
+    final winners =
+        await OscarWinnerFromNomineeCsvService.loadOscarWinnersFromCsvString(
+          csv,
+          saveNominees: false,
+        );
+
+    expect(winners, isEmpty);
+  });
 }

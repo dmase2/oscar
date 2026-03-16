@@ -36,7 +36,7 @@ class BoxOfficeService {
         'assets/data/all_boxoffice.csv',
       );
 
-      final rows = const CsvToListConverter().convert(csvData, eol: '\n');
+      final rows = const CsvDecoder().convert(csvData);
       final entries = rows.skip(1).map((row) => _parseCSVRow(row)).toList();
 
       final box = DatabaseService.instance.boxOfficeEntryBox;

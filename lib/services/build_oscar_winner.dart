@@ -17,16 +17,9 @@ class OscarWinnerFromNomineeCsvService {
     String input, {
     bool saveNominees = true,
   }) async {
-    // NOTE: For multiline fields (e.g., notes/citations), the CSV must be RFC 4180-compliant:
-    // fields with newlines must be quoted. CsvToListConverter with eol: null will handle this.
-    final rows =
-        const CsvToListConverter(
-          shouldParseNumbers: false,
-          allowInvalid: true,
-        ).convert(
-          input,
-          eol: null,
-        ); // Let the parser auto-detect line endings and handle multiline fields
+    // NOTE: For multiline fields (e.g., notes/citations), the CSV must be RFC 4180-compliant.
+    // CsvDecoder in csv 7.x handles quoted multiline fields and keeps values as strings by default.
+    final rows = const CsvDecoder().convert(input);
     if (rows.isEmpty) return [];
 
     // Normalize headers
