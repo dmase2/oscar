@@ -32,22 +32,25 @@ void main() {
     expect(second.nomineeId, 'nm0929320|nm0940171');
   });
 
-  test('parses winner flag case-insensitively and keeps multiline fields', () async {
-    const csv =
-        'Ceremony,Year,Class,CanonicalCategory,Category,Film,FilmId,Name,Nominees,NomineeIds,Winner,Detail,Note,Citation\r\n'
-        '98,2025,Music,MUSIC (Original Song),Music (Original Song),KPop Demon Hunters,tt1234567,Music Team,Ejae,nm1111111,true,Golden,"Line 1\nLine 2",Source A\r\n';
+  test(
+    'parses winner flag case-insensitively and keeps multiline fields',
+    () async {
+      const csv =
+          'Ceremony,Year,Class,CanonicalCategory,Category,Film,FilmId,Name,Nominees,NomineeIds,Winner,Detail,Note,Citation\r\n'
+          '98,2025,Music,MUSIC (Original Song),Music (Original Song),KPop Demon Hunters,tt1234567,Music Team,Ejae,nm1111111,true,Golden,"Line 1\nLine 2",Source A\r\n';
 
-    final winners =
-        await OscarWinnerFromNomineeCsvService.loadOscarWinnersFromCsvString(
-          csv,
-          saveNominees: false,
-        );
+      final winners =
+          await OscarWinnerFromNomineeCsvService.loadOscarWinnersFromCsvString(
+            csv,
+            saveNominees: false,
+          );
 
-    expect(winners.length, 1);
-    expect(winners.first.winner, true);
-    expect(winners.first.note, 'Line 1\nLine 2');
-    expect(winners.first.citation, 'Source A');
-  });
+      expect(winners.length, 1);
+      expect(winners.first.winner, true);
+      expect(winners.first.note, 'Line 1\nLine 2');
+      expect(winners.first.citation, 'Source A');
+    },
+  );
 
   test('handles slash year format by deriving ceremony year', () async {
     const csv =
