@@ -1,0 +1,4 @@
+.dart_tool/
+android/.gradle/
+android/build/
+pubspec.lock
