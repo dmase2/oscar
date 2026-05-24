@@ -7,6 +7,7 @@ import time
 import re
 import sys
 import argparse
+from datetime import datetime
 
 BASE_URL = "https://www.boxofficemojo.com"
 HEADERS = {
@@ -177,9 +178,10 @@ def main():
         years_to_scrape = [args.year]
     
     # Validate years
+    max_year = datetime.now().year
     for year in years_to_scrape:
-        if year < 1977 or year > 2025:
-            print(f"Error: Year must be between 1977 and 2025. Got: {year}")
+        if year < 1977 or year > max_year:
+            print(f"Error: Year must be between 1977 and {max_year}. Got: {year}")
             sys.exit(1)
     
     # Validate limit

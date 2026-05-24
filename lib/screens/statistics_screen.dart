@@ -141,16 +141,29 @@ class _SelectedCategoryNotifier extends Notifier<String?> {
 }
 
 /// Displays Oscar statistics with category and group filtering.
-class StatisticsScreen extends ConsumerWidget {
+class StatisticsScreen extends ConsumerStatefulWidget {
   const StatisticsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final db = DatabaseService.instance;
-    final allWinners = db.getAllOscarWinners();
-    final theme = Theme.of(context);
+  ConsumerState<StatisticsScreen> createState() => _StatisticsScreenState();
+}
 
-    // Pre-group by nomineeId and by category for fast lookup
+class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
+  List<OscarWinner> _allWinners = const [];
+  Map<String, List<OscarWinner>> _byNomineeId = const {};
+  Map<String, Map<String, List<OscarWinner>>> _byCategoryAndNominee = const {};
+  List<String> _categoryList = const [];
+  late _StatisticsResult _stats;
+  String? _prevCategory;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  void _loadData() {
+    final allWinners = DatabaseService.instance.getAllOscarWinners();
     final byNomineeId = <String, List<OscarWinner>>{};
     final byCategoryAndNominee = <String, Map<String, List<OscarWinner>>>{};
     final byCategory = <String, List<OscarWinner>>{};
@@ -163,20 +176,38 @@ class StatisticsScreen extends ConsumerWidget {
           .putIfAbsent(winner.nomineeId, () => [])
           .add(winner);
     }
+    _allWinners = allWinners;
+    _byNomineeId = byNomineeId;
+    _byCategoryAndNominee = byCategoryAndNominee;
+    _categoryList = byCategory.keys.toList();
+    _stats = _computeStatistics(
+      selectedCategory: null,
+      byNomineeId: _byNomineeId,
+      byCategoryAndNominee: _byCategoryAndNominee,
+    );
+  }
 
-    final categoryList = byCategory.keys.toList();
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final selectedCategory = ref.watch(_selectedCategoryProvider);
 
-    // Compute statistics for the current filter
-    final stats = _computeStatistics(
-      selectedCategory: selectedCategory,
-      byNomineeId: byNomineeId,
-      byCategoryAndNominee: byCategoryAndNominee,
-    );
-    final nomineeCounts = stats.nomineeCounts;
-    final winnerCounts = stats.winnerCounts;
-    final overallNominations = stats.overallNominations;
-    final overallWins = stats.overallWins;
+    // Recompute only when selectedCategory changes, not on every rebuild
+    if (_prevCategory != selectedCategory) {
+      _prevCategory = selectedCategory;
+      _stats = _computeStatistics(
+        selectedCategory: selectedCategory,
+        byNomineeId: _byNomineeId,
+        byCategoryAndNominee: _byCategoryAndNominee,
+      );
+    }
+
+    final allWinners = _allWinners;
+    final categoryList = _categoryList;
+    final nomineeCounts = _stats.nomineeCounts;
+    final winnerCounts = _stats.winnerCounts;
+    final overallNominations = _stats.overallNominations;
+    final overallWins = _stats.overallWins;
 
     return Scaffold(
       appBar: AppBar(
@@ -471,6 +502,4 @@ class StatisticsScreen extends ConsumerWidget {
       ],
     );
   }
-
-  /// Holds statistics for nominees and winners.
 }

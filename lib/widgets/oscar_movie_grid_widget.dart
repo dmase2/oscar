@@ -17,6 +17,7 @@ class OscarMovieGrid extends StatelessWidget {
         : '';
     return GridView.builder(
       padding: const EdgeInsets.all(16),
+      cacheExtent: 500,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         childAspectRatio: 0.6,

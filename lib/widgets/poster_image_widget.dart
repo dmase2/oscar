@@ -6,7 +6,13 @@ import '../services/poster_service.dart';
 
 class PosterImageWidget extends StatefulWidget {
   final OscarWinner oscar;
-  const PosterImageWidget({super.key, required this.oscar});
+  final PosterQuality quality;
+
+  const PosterImageWidget({
+    super.key,
+    required this.oscar,
+    this.quality = PosterQuality.thumbnail,
+  });
 
   @override
   State<PosterImageWidget> createState() => _PosterImageWidgetState();
@@ -14,6 +20,8 @@ class PosterImageWidget extends StatefulWidget {
 
 class _PosterImageWidgetState extends State<PosterImageWidget> {
   static final Map<String, String?> _posterCache = {};
+  static final Map<String, Future<String?>> _inFlightPosterFetches = {};
+  static const _maxCacheSize = 300;
   String? _posterUrl;
   bool _loading = false;
 
@@ -27,14 +35,16 @@ class _PosterImageWidgetState extends State<PosterImageWidget> {
   @override
   void didUpdateWidget(covariant PosterImageWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.oscar != widget.oscar) {
+    if (oldWidget.oscar != widget.oscar ||
+        oldWidget.quality != widget.quality) {
       _posterUrl = null;
       _fetchPoster();
     }
   }
 
   Future<void> _fetchPoster() async {
-    final cacheKey = '${widget.oscar.film}_${widget.oscar.yearFilm}';
+    final cacheKey =
+        '${widget.oscar.film}_${widget.oscar.yearFilm}_${widget.quality.name}';
     if (_posterCache.containsKey(cacheKey)) {
       setState(() {
         _posterUrl = _posterCache[cacheKey];
@@ -46,7 +56,27 @@ class _PosterImageWidgetState extends State<PosterImageWidget> {
     final film = widget.oscar.film;
     final year = widget.oscar.yearFilm;
     final imdbId = widget.oscar.filmId;
-    String? posterUrl = await PosterService.getPosterUrl(film, year, imdbId);
+
+    final posterFuture = _inFlightPosterFetches.putIfAbsent(
+      cacheKey,
+      () => PosterService.getPosterUrl(
+        film,
+        year,
+        imdbId,
+        quality: widget.quality,
+      ),
+    );
+
+    String? posterUrl;
+    try {
+      posterUrl = await posterFuture;
+    } finally {
+      _inFlightPosterFetches.remove(cacheKey);
+    }
+
+    if (_posterCache.length >= _maxCacheSize) {
+      _posterCache.remove(_posterCache.keys.first);
+    }
     _posterCache[cacheKey] = posterUrl;
     if (mounted) {
       setState(() {

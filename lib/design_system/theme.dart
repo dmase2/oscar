@@ -363,29 +363,29 @@ class OscarTheme {
         ),
       );
 
-  static final ChipThemeData _chipTheme = ChipThemeData(
+  static const ChipThemeData _chipTheme = ChipThemeData(
     backgroundColor: OscarDesignTokens.neutral100,
     side: BorderSide.none,
-    shape: const RoundedRectangleBorder(
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.all(
         Radius.circular(OscarDesignTokens.radiusFull),
       ),
     ),
-    labelStyle: const TextStyle(
+    labelStyle: TextStyle(
       fontSize: OscarDesignTokens.fontSizeSm,
       fontWeight: OscarDesignTokens.fontWeightMedium,
     ),
   );
 
-  static final ChipThemeData _darkChipTheme = ChipThemeData(
+  static const ChipThemeData _darkChipTheme = ChipThemeData(
     backgroundColor: OscarDesignTokens.neutral800,
     side: BorderSide.none,
-    shape: const RoundedRectangleBorder(
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.all(
         Radius.circular(OscarDesignTokens.radiusFull),
       ),
     ),
-    labelStyle: const TextStyle(
+    labelStyle: TextStyle(
       fontSize: OscarDesignTokens.fontSizeSm,
       fontWeight: OscarDesignTokens.fontWeightMedium,
       color: OscarDesignTokens.neutral200,

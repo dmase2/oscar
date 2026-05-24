@@ -46,14 +46,11 @@ class _OscarPersonLookupScreenState extends State<OscarPersonLookupScreen> {
   }
 
   Future<List<Nominee>> _searchPeople(String pattern) async {
+    if (pattern.trim().isEmpty) return [];
     final db = DatabaseService.instance;
-    final all = db.getAllNominees();
-    final lower = pattern.toLowerCase();
-    final filtered = all
-        .where((nominee) => nominee.name.toLowerCase().contains(lower))
-        .toList();
-    filtered.sort((a, b) => a.name.compareTo(b.name));
-    return filtered;
+    final results = db.getNomineesByName(pattern);
+    results.sort((a, b) => a.name.compareTo(b.name));
+    return results;
   }
 
   void _loadPersonByNomineeId(String nomineeId) {
@@ -67,13 +64,11 @@ class _OscarPersonLookupScreenState extends State<OscarPersonLookupScreen> {
 
   void _onPersonSelected(Nominee person) {
     final db = DatabaseService.instance;
-    final allWinners = db.getAllOscarWinners();
+    // Use indexed query — avoids loading all 12k records across the app.
+    final allWinners = db.getOscarWinnersContainingNomineeId(person.nomineeId);
 
-    // Get all nominations for this person's nominee ID
-    final allNoms = allWinners.where((w) {
-      final winnerIds = w.nomineeId.split('|').map((n) => n.trim()).toSet();
-      return winnerIds.contains(person.nomineeId);
-    }).toList();
+    // All returned records already match this person's nominee ID.
+    final allNoms = allWinners;
 
     // Calculate stats for this nominee ID
     final stats = NomineeNominationsService.getNomineeNominations(

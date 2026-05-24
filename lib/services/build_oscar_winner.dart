@@ -1,4 +1,5 @@
 import 'package:csv/csv.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/nominee.dart';
@@ -16,10 +17,14 @@ class OscarWinnerFromNomineeCsvService {
   static Future<List<OscarWinner>> loadOscarWinnersFromCsvString(
     String input, {
     bool saveNominees = true,
+    bool verbose = false,
   }) async {
     // NOTE: For multiline fields (e.g., notes/citations), the CSV must be RFC 4180-compliant.
     // CsvDecoder in csv 7.x handles quoted multiline fields and keeps values as strings by default.
-    final rows = const CsvDecoder().convert(input);
+    final rows = await compute(
+      (String csv) => const CsvDecoder().convert(csv),
+      input,
+    );
     if (rows.isEmpty) return [];
 
     // Normalize headers
@@ -39,7 +44,7 @@ class OscarWinnerFromNomineeCsvService {
       // Skip empty or too-short rows
       if (row.isEmpty || row.length < 5) {
         skippedEmptyOrShort++;
-        print('Skipped row $i: Too short or empty');
+        if (verbose) print('Skipped row $i: Too short or empty');
         continue;
       }
 
@@ -54,7 +59,7 @@ class OscarWinnerFromNomineeCsvService {
           map['canonicalcategory'] == null ||
           map['name'] == null) {
         skippedMissingFields++;
-        print('Skipped row $i: Missing critical fields');
+        if (verbose) print('Skipped row $i: Missing critical fields');
         continue;
       }
 
@@ -118,9 +123,11 @@ class OscarWinnerFromNomineeCsvService {
             if (!nomineeMap.containsKey(key)) {
               final nominee = Nominee(name: name, nomineeId: id, filmIds: []);
               nomineeMap[key] = nominee;
-              print(
-                '[DEBUG] added nominee: $name (ID: $id) at ${nominee.createdAt}',
-              );
+              if (verbose) {
+                print(
+                  '[DEBUG] added nominee: $name (ID: $id) at ${nominee.createdAt}',
+                );
+              }
             }
             nomineeMap[key]!.filmIds.add(winner.filmId);
             nomineeMap[key]!.updateAuditTrail();
@@ -128,42 +135,51 @@ class OscarWinnerFromNomineeCsvService {
         }
 
         // Debug print for Best Actor in 2020s
-        if (winner.canonCategory.toUpperCase().contains('ACTOR') &&
+        if (verbose &&
+            winner.canonCategory.toUpperCase().contains('ACTOR') &&
             winner.yearFilm >= 2020) {
           print(
             '[DEBUG] 2020s ACTOR: year=${winner.yearFilm}, canonCategory=${winner.canonCategory}, name=${winner.name}, film=${winner.film}',
           );
         }
-        print(
-          'Added row $i: '
-          '${map['year']}/${map['canonicalcategory']} - ${map['name']} (${map['film']})',
-        );
+        if (verbose) {
+          print(
+            'Added row $i: '
+            '${map['year']}/${map['canonicalcategory']} - ${map['name']} (${map['film']})',
+          );
+        }
       } catch (e) {
         skippedParsingErrors++;
-        print('Skipped row $i: Exception $e');
+        if (verbose) print('Skipped row $i: Exception $e');
         continue;
       }
     }
 
     nomineesList.addAll(nomineeMap.values);
-    print('Total unique nominees loaded: ${nomineesList.length}');
+    if (verbose) print('Total unique nominees loaded: ${nomineesList.length}');
 
     if (saveNominees) {
       // Save nominees to ObjectBox database
       try {
         await DatabaseService.instance.insertNominees(nomineesList);
-        print('Successfully saved ${nomineesList.length} nominees to database');
+        if (verbose) {
+          print(
+            'Successfully saved ${nomineesList.length} nominees to database',
+          );
+        }
       } catch (e) {
-        print('Error saving nominees to database: $e');
+        if (verbose) print('Error saving nominees to database: $e');
       }
     }
 
-    print('Total rows in CSV: ${rows.length}');
-    print('Summary of skipped rows:');
-    print('  Empty or too-short rows: $skippedEmptyOrShort');
-    print('  Rows with missing fields: $skippedMissingFields');
-    print('  Rows with parsing errors: $skippedParsingErrors');
-    print('Total rows added: ${winners.length}');
+    if (verbose) {
+      print('Total rows in CSV: ${rows.length}');
+      print('Summary of skipped rows:');
+      print('  Empty or too-short rows: $skippedEmptyOrShort');
+      print('  Rows with missing fields: $skippedMissingFields');
+      print('  Rows with parsing errors: $skippedParsingErrors');
+      print('Total rows added: ${winners.length}');
+    }
 
     return winners;
   }

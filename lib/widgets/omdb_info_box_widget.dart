@@ -56,21 +56,23 @@ class OmdbInfoBox extends StatefulWidget {
 }
 
 class _OmdbInfoBoxState extends State<OmdbInfoBox> {
+  late final Future<OmdbExtraInfo?> _omdbFuture;
+
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<OmdbExtraInfo?>(
-      future: () async {
-        if (widget.oscar.filmId.isNotEmpty) {
-          return await OmdbServiceExtra.fetchExtraInfo(widget.oscar.filmId);
-        } else {
-          // Fallback: search OMDb by title and year
-          final info = await OmdbServiceExtra.fetchExtraInfoByTitle(
+  void initState() {
+    super.initState();
+    _omdbFuture = widget.oscar.filmId.isNotEmpty
+        ? OmdbServiceExtra.fetchExtraInfo(widget.oscar.filmId)
+        : OmdbServiceExtra.fetchExtraInfoByTitle(
             widget.oscar.film,
             widget.oscar.yearFilm,
           );
-          return info;
-        }
-      }(),
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<OmdbExtraInfo?>(
+      future: _omdbFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());

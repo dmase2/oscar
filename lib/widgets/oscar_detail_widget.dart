@@ -20,18 +20,41 @@ class OscarDetailSection extends StatefulWidget {
 
 class _OscarDetailSectionState extends State<OscarDetailSection> {
   bool _expanded = true;
+  static final _moneyFormat = NumberFormat.simpleCurrency(decimalDigits: 0);
+  late List<Map<String, String>> _nominees;
+  late Future<int?> _rtScoreFuture;
 
   @override
-  Widget build(BuildContext context) {
-    // Parse nominees using the utility class
-    final nominees = NomineeParser.parseNominees(
+  void initState() {
+    super.initState();
+    _nominees = NomineeParser.parseNominees(
       widget.oscar.nominee,
       widget.oscar.nomineeId,
     );
+    _rtScoreFuture = widget.oscar.filmId.isNotEmpty
+        ? OmdbService.fetchRottenTomatoesScore(widget.oscar.filmId)
+        : Future.value(null);
+  }
 
-    // Currency formatter
-    final moneyFormat = NumberFormat.simpleCurrency(decimalDigits: 0);
+  @override
+  void didUpdateWidget(OscarDetailSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.oscar.nominee != widget.oscar.nominee ||
+        oldWidget.oscar.nomineeId != widget.oscar.nomineeId) {
+      _nominees = NomineeParser.parseNominees(
+        widget.oscar.nominee,
+        widget.oscar.nomineeId,
+      );
+    }
+    if (oldWidget.oscar.filmId != widget.oscar.filmId) {
+      _rtScoreFuture = widget.oscar.filmId.isNotEmpty
+          ? OmdbService.fetchRottenTomatoesScore(widget.oscar.filmId)
+          : Future.value(null);
+    }
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -78,7 +101,7 @@ class _OscarDetailSectionState extends State<OscarDetailSection> {
 
                   if (!OscarUtils.isSpecialAward(widget.oscar))
                     NomineesSection(
-                      nominees: nominees,
+                      nominees: _nominees,
                       onNomineePressed: (name, id) =>
                           _showNomineeNominationsDialog(context, name, id),
                     ),
@@ -103,16 +126,12 @@ class _OscarDetailSectionState extends State<OscarDetailSection> {
                   ),
                   if (!OscarUtils.isSpecialAward(widget.oscar))
                     FutureBuilder<int?>(
-                      future: widget.oscar.filmId.isNotEmpty
-                          ? OmdbService.fetchRottenTomatoesScore(
-                              widget.oscar.filmId,
-                            )
-                          : null,
+                      future: _rtScoreFuture,
                       builder: (context, snapshot) {
                         if (snapshot.connectionState ==
                             ConnectionState.waiting) {
                           return Padding(
-                            padding: EdgeInsets.symmetric(vertical: 8.0),
+                            padding: const EdgeInsets.symmetric(vertical: 8.0),
                             child: Row(
                               children: [
                                 SizedBox(
@@ -128,7 +147,7 @@ class _OscarDetailSectionState extends State<OscarDetailSection> {
                                     ),
                                   ),
                                 ),
-                                CircularProgressIndicator(),
+                                const CircularProgressIndicator(),
                               ],
                             ),
                           );
@@ -185,23 +204,23 @@ class _OscarDetailSectionState extends State<OscarDetailSection> {
                                   _buildDetailRow(
                                     context,
                                     'Domestic',
-                                    moneyFormat.format(match.domestic),
+                                    _moneyFormat.format(match.domestic),
                                   ),
                                   _buildDetailRow(
                                     context,
                                     'International',
-                                    moneyFormat.format(match.international),
+                                    _moneyFormat.format(match.international),
                                   ),
                                   _buildDetailRow(
                                     context,
                                     'Worldwide',
-                                    moneyFormat.format(match.worldwide),
+                                    _moneyFormat.format(match.worldwide),
                                   ),
                                 ],
                               );
                             },
                             loading: () => const SizedBox.shrink(),
-                            error: (_, __) => const SizedBox.shrink(),
+                            error: (_, _) => const SizedBox.shrink(),
                           );
                     },
                   ),

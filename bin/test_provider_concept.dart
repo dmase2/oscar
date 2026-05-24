@@ -1,6 +1,6 @@
 /// Demonstrate the provider refresh mechanism concept
 class MockDatabaseService {
-  List<String> _data = [];
+  final List<String> _data = [];
   
   bool get isEmpty => _data.isEmpty;
   List<String> getAllData() => List.from(_data);

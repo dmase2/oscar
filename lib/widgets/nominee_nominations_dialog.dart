@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:oscars/design_system/components/oscar_button.dart';
 import 'package:oscars/design_system/tokens.dart';
+import 'package:oscars/models/oscar_winner.dart';
 import 'package:oscars/services/database_service.dart';
 import 'package:oscars/services/nominee_nominations_service.dart';
 import 'package:oscars/widgets/summary_chip_widget.dart';
@@ -24,55 +25,37 @@ class NomineeNominationsDialog extends StatefulWidget {
 
 class _NomineeNominationsDialogState extends State<NomineeNominationsDialog> {
   late final ScrollController _scrollController;
+  late final List<OscarWinner> _movies;
+  late final int _displayNominations;
+  late final int _displayWins;
+  late final int _displaySpecialAwards;
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
-  }
+    // Use indexed query — returns only records for this nominee (avoids 12k scan).
+    final allWinners = DatabaseService.instance
+        .getOscarWinnersContainingNomineeId(widget.nomineeId);
 
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dbService = DatabaseService.instance;
-    final allWinners = dbService.getAllOscarWinners();
     final stats = NomineeNominationsService.getNomineeNominations(
       allWinners,
       widget.nomineeId,
     );
-    final nominations = stats.nominations;
-    final wins = stats.wins;
-    final specialAwards = stats.specialAwards;
-    final movies = allWinners
-        .where(
-          (w) => w.nomineeId
-              .split('|')
-              .map((n) => n.trim())
-              .contains(widget.nomineeId),
-        )
-        .where((w) {
-          if (widget.categoryFilter == null) return true;
-          if (widget.categoryFilter == 'ALL_ACTING') {
-            // Special case: filter to acting categories only
-            return w.className?.toLowerCase() == 'acting';
-          }
-          return w.canonCategory == widget.categoryFilter;
-        })
-        .toList();
 
-    // Calculate stats for the filtered movies
-    int displayNominations, displayWins, displaySpecialAwards;
+    _movies = allWinners.where((w) {
+      if (widget.categoryFilter == null) return true;
+      if (widget.categoryFilter == 'ALL_ACTING') {
+        return w.className?.toLowerCase() == 'acting';
+      }
+      return w.canonCategory == widget.categoryFilter;
+    }).toList();
+
     if (widget.categoryFilter != null) {
-      // For specific category, count filtered movies
-      final regularNominations = movies
+      final regularNominations = _movies
           .where((m) => m.className?.toLowerCase() != 'special')
           .toList();
-      final specialAwardsList = movies
+      final specialAwardsList = _movies
           .where((m) => m.className?.toLowerCase() == 'special')
           .toList();
 
@@ -84,15 +67,24 @@ class _NomineeNominationsDialogState extends State<NomineeNominationsDialog> {
         if (movie.winner) winPairs.add(key);
       }
 
-      displayNominations = nominationPairs.length;
-      displayWins = winPairs.length;
-      displaySpecialAwards = specialAwardsList.length;
+      _displayNominations = nominationPairs.length;
+      _displayWins = winPairs.length;
+      _displaySpecialAwards = specialAwardsList.length;
     } else {
-      // Show overall stats for all categories
-      displayNominations = nominations;
-      displayWins = wins;
-      displaySpecialAwards = specialAwards;
+      _displayNominations = stats.nominations;
+      _displayWins = stats.wins;
+      _displaySpecialAwards = stats.specialAwards;
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
@@ -119,17 +111,17 @@ class _NomineeNominationsDialogState extends State<NomineeNominationsDialog> {
               children: [
                 SummaryChip(
                   label: 'Noms',
-                  count: displayNominations,
+                  count: _displayNominations,
                   color: OscarDesignTokens.info,
                 ),
                 SummaryChip(
                   label: 'Wins',
-                  count: displayWins,
+                  count: _displayWins,
                   color: OscarDesignTokens.oscarGoldDark,
                 ),
                 SummaryChip(
                   label: 'Special',
-                  count: displaySpecialAwards,
+                  count: _displaySpecialAwards,
                   color: OscarDesignTokens.special,
                 ),
               ],
@@ -142,9 +134,9 @@ class _NomineeNominationsDialogState extends State<NomineeNominationsDialog> {
                 controller: _scrollController,
                 child: ListView.builder(
                   controller: _scrollController,
-                  itemCount: movies.length,
+                  itemCount: _movies.length,
                   itemBuilder: (context, idx) {
-                    final m = movies[idx];
+                    final m = _movies[idx];
                     return ListTile(
                       title: Text(
                         m.film,

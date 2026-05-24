@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// A reusable dropdown widget for selecting Oscar categories
 /// Provides consistent styling and priority category ordering across screens
-class CategoryDropdownWidget extends StatelessWidget {
+class CategoryDropdownWidget extends StatefulWidget {
   final String? selectedCategory;
   final List<String> categoryList;
   final ValueChanged<String?> onChanged;
@@ -56,42 +56,44 @@ class CategoryDropdownWidget extends StatelessWidget {
     this.actingCategoriesLabel = 'All Acting Categories',
   });
 
-  /// Check if a category should be styled as a priority category
-  bool _isPriorityCategory(String category) {
-    return _priorityCategories.contains(category);
-  }
+  @override
+  State<CategoryDropdownWidget> createState() => _CategoryDropdownWidgetState();
+}
 
-  /// Get sorted category list with priority categories first
-  List<String> _getSortedCategories() {
-    final sortedCategories = List<String>.from(categoryList);
+class _CategoryDropdownWidgetState extends State<CategoryDropdownWidget> {
+  List<String>? _prevList;
+  List<String> _sorted = [];
 
-    sortedCategories.sort((a, b) {
+  bool _isPriorityCategory(String category) =>
+      CategoryDropdownWidget._priorityCategories.contains(category);
+
+  void _updateSorted(List<String> categoryList) {
+    final sorted = List<String>.from(categoryList);
+    sorted.sort((a, b) {
       final aPriority = _isPriorityCategory(a);
       final bPriority = _isPriorityCategory(b);
-
-      if (aPriority && !bPriority) {
-        return -1; // a comes before b
-      } else if (!aPriority && bPriority) {
-        return 1; // b comes before a
-      } else {
-        return a.compareTo(b); // alphabetical within same priority level
-      }
+      if (aPriority && !bPriority) return -1;
+      if (!aPriority && bPriority) return 1;
+      return a.compareTo(b);
     });
-
-    return sortedCategories;
+    _sorted = sorted;
   }
 
   @override
   Widget build(BuildContext context) {
-    final sortedCategories = _getSortedCategories();
+    if (!identical(_prevList, widget.categoryList)) {
+      _prevList = widget.categoryList;
+      _updateSorted(widget.categoryList);
+    }
+    final sortedCategories = _sorted;
     final theme = Theme.of(context);
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: DropdownButton<String?>(
-        value: selectedCategory,
+        value: widget.selectedCategory,
         hint: Text(
-          hintText,
+          widget.hintText,
           style: TextStyle(
             fontSize: 14,
             color: theme.colorScheme.onSurface.withOpacity(0.6),
@@ -113,7 +115,7 @@ class CategoryDropdownWidget extends StatelessWidget {
               ),
             ),
           ),
-          if (showAllOscars)
+          if (widget.showAllOscars)
             DropdownMenuItem<String?>(
               value: 'ALL_OSCARS',
               child: Text(
@@ -125,9 +127,9 @@ class CategoryDropdownWidget extends StatelessWidget {
               ),
             ),
           DropdownMenuItem<String?>(
-            value: actingCategoriesValue,
+            value: widget.actingCategoriesValue,
             child: Text(
-              actingCategoriesLabel,
+              widget.actingCategoriesLabel,
               style: TextStyle(
                 fontSize: 14,
                 color: theme.colorScheme.onSurface,
@@ -152,7 +154,7 @@ class CategoryDropdownWidget extends StatelessWidget {
             ),
           ),
         ],
-        onChanged: onChanged,
+        onChanged: widget.onChanged,
       ),
     );
   }

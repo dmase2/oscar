@@ -77,6 +77,7 @@ void main() {
         await OscarWinnerFromNomineeCsvService.loadOscarWinnersFromCsvString(
           csv,
           saveNominees: false,
+          verbose: false,
         );
 
     expect(winners, isEmpty);

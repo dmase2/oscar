@@ -194,10 +194,10 @@ class OscarCategoryChip extends StatelessWidget {
       isSelected: isSelected,
       variant: OscarChipVariant.choice,
       avatar: isWinner
-          ? CircleAvatar(
+          ? const CircleAvatar(
               backgroundColor: OscarDesignTokens.oscarBlack,
               radius: 8,
-              child: const Icon(
+              child: Icon(
                 Icons.emoji_events,
                 color: OscarDesignTokens.winner,
                 size: 12,

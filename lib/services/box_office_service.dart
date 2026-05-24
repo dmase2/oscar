@@ -1,6 +1,7 @@
 import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/box_office_entry.dart';
 import '../objectbox.g.dart';
@@ -8,6 +9,8 @@ import 'database_service.dart';
 
 class BoxOfficeService {
   static BoxOfficeService? _instance;
+
+  static const String _dbLoadedAtKey = 'db_loaded_at';
   static BoxOfficeService get instance => _instance ??= BoxOfficeService._();
 
   BoxOfficeService._();
@@ -26,7 +29,9 @@ class BoxOfficeService {
     }
 
     // Always debug print first few entries to verify data
-    debugPrintSampleEntries();
+    if (kDebugMode) {
+      debugPrintSampleEntries();
+    }
   }
 
   /// Load box office data from the CSV file in assets
@@ -36,11 +41,18 @@ class BoxOfficeService {
         'assets/data/all_boxoffice.csv',
       );
 
-      final rows = const CsvDecoder().convert(csvData);
+      final rows = await compute(
+        (String csv) => const CsvDecoder().convert(csv),
+        csvData,
+      );
       final entries = rows.skip(1).map((row) => _parseCSVRow(row)).toList();
 
       final box = DatabaseService.instance.boxOfficeEntryBox;
       box.putMany(entries);
+
+      // Stamp the 'database last loaded' timestamp in SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_dbLoadedAtKey, DateTime.now().toIso8601String());
 
       print('✅ Loaded ${entries.length} box office entries from CSV');
 
@@ -58,6 +70,13 @@ class BoxOfficeService {
       print('❌ Error loading box office data: $e');
       rethrow;
     }
+  }
+
+  /// Returns the ISO8601 timestamp of when the database was last loaded from
+  /// CSV, or null if it has never been loaded on this device.
+  static Future<String?> getDbLoadedAt() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_dbLoadedAtKey);
   }
 
   /// Parse a single CSV row into a BoxOfficeEntry
@@ -179,9 +198,11 @@ class BoxOfficeService {
   }
 
   /// Clear all box office data
-  Future<void> clearBoxOfficeData() async {
+  Future<int> clearBoxOfficeData() async {
     final box = DatabaseService.instance.boxOfficeEntryBox;
+    final deletedCount = box.count();
     box.removeAll();
+    return deletedCount;
   }
 
   /// Get count of box office entries

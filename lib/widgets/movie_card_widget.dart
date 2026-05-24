@@ -30,6 +30,41 @@ class _MovieCardState extends State<MovieCard> {
   bool _revealed = false;
   Object? _lastFilterKey;
   bool _isPressed = false;
+  late String _maskedAcronym;
+
+  @override
+  void initState() {
+    super.initState();
+    _maskedAcronym = _buildMaskedAcronym(widget.oscar);
+  }
+
+  @override
+  void didUpdateWidget(covariant MovieCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.oscar != widget.oscar) {
+      _maskedAcronym = _buildMaskedAcronym(widget.oscar);
+    }
+  }
+
+  String _buildMaskedAcronym(OscarWinner oscar) {
+    final cat = oscar.category.toLowerCase();
+    final isPersonAcronym =
+        cat.contains('actor') ||
+        cat.contains('actress') ||
+        cat.contains('director') ||
+        cat.contains('directing');
+    final source = isPersonAcronym ? oscar.name : oscar.film;
+    var acronym = source
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .map((word) => word[0])
+        .join()
+        .toUpperCase();
+    if (acronym.length > 4) {
+      acronym = acronym.substring(0, 4);
+    }
+    return acronym;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,31 +107,7 @@ class _MovieCardState extends State<MovieCard> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            // Show uppercase acronym (max 4 letters) based on category
-                            () {
-                              final cat = widget.oscar.category.toLowerCase();
-                              // Use nominee name for all acting (actor/actress) and directing categories
-                              final isPersonAcronym =
-                                  cat.contains('actor') ||
-                                  cat.contains('actress') ||
-                                  // Include both director and directing categories
-                                  cat.contains('director') ||
-                                  cat.contains('directing');
-                              final source = isPersonAcronym
-                                  ? widget.oscar.name
-                                  : widget.oscar.film;
-                              var acronym = source
-                                  .split(RegExp(r'\s+'))
-                                  .where((word) => word.isNotEmpty)
-                                  .map((word) => word[0])
-                                  .join()
-                                  .toUpperCase();
-                              // Limit to first 4 characters
-                              if (acronym.length > 4) {
-                                acronym = acronym.substring(0, 4);
-                              }
-                              return acronym;
-                            }(),
+                            _maskedAcronym,
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 36,
@@ -194,7 +205,9 @@ class _MovieCardState extends State<MovieCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      OscarUtils.getCardTitle(oscar),
+                      OscarUtils.isActingCategory(oscar)
+                          ? oscar.name
+                          : OscarUtils.getCardTitle(oscar),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
@@ -211,16 +224,18 @@ class _MovieCardState extends State<MovieCard> {
                       ),
                     ),
                     Text(
-                      OscarUtils.shouldShowSongDetail(oscar)
-                          ? '${oscar.detail} - ${oscar.name}'
-                          : oscar.name,
+                      OscarUtils.isActingCategory(oscar)
+                          ? OscarUtils.getCardTitle(oscar)
+                          : OscarUtils.shouldShowSongDetail(oscar)
+                              ? '${oscar.detail} - ${oscar.name}'
+                              : oscar.name,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(
                           context,
                         ).colorScheme.onSurface.withOpacity(0.6),
                         fontSize: 10,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'design_system/design_system.dart';
 import 'design_system/examples/design_system_example.dart';
 import 'screens/actor_revenue_screen.dart';
+import 'screens/boxoffice_list_screen.dart';
 import 'screens/nominee_lookup_screen.dart';
 import 'screens/oscars_home_screen.dart';
 import 'screens/settings_screen.dart';
@@ -40,6 +41,7 @@ class MainApp extends StatelessWidget {
         '/settings': (context) => const SettingsScreen(),
         '/statistics': (context) => const StatisticsScreen(),
         '/actor_revenue': (context) => const ActorRevenueScreen(),
+        '/boxoffice_list': (context) => const BoxOfficeListScreen(),
         '/nominee_lookup': (context) => const NomineeLookupScreen(),
         '/design_system': (context) => const DesignSystemExample(),
       },

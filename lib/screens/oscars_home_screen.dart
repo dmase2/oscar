@@ -1,10 +1,8 @@
-// Removed duplicate _selectedYearProvider declaration
-
-// ...existing code...
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_typeahead/flutter_typeahead.dart';
 
+import '../models/oscar_winner.dart';
 import '../providers/oscar_providers.dart';
 import '../widgets/category_dropdown_widget.dart';
 import '../widgets/oscar_movie_grid_widget.dart';
@@ -21,9 +19,123 @@ class _SelectedYearNotifier extends Notifier<int?> {
   void set(int? value) => state = value;
 }
 
-// Define constants for the sentinel values for "All Years" and "All Decades"
 const int kAllYears = -1;
 const int kAllDecades = -1;
+
+class _MovieSuggestion {
+  const _MovieSuggestion({required this.filmId, required this.title});
+
+  final String filmId;
+  final String title;
+}
+
+final _currentOscarsProvider = Provider<AsyncValue<List<OscarWinner>>>((ref) {
+  final selectedDecade = ref.watch(selectedDecadeProvider);
+  return ref.watch(
+    selectedDecade == kAllDecades || selectedDecade == null
+        ? oscarsByDecadeProvider(kAllDecades)
+        : oscarsByDecadeProvider(selectedDecade),
+  );
+});
+
+List<OscarWinner> _oscarsDataOrEmpty(AsyncValue<List<OscarWinner>> value) {
+  return value.when(
+    data: (oscars) => oscars,
+    loading: () => const <OscarWinner>[],
+    error: (_, stackTrace) => const <OscarWinner>[],
+  );
+}
+
+final _availableYearsProvider = Provider<List<int>>((ref) {
+  final oscars = _oscarsDataOrEmpty(ref.watch(_currentOscarsProvider));
+  final years = oscars.map((o) => o.yearFilm).toSet().toList();
+  years.sort((a, b) => b.compareTo(a));
+  return years;
+});
+
+final _canonCategoriesProvider = Provider<List<String>>((ref) {
+  final oscars = _oscarsDataOrEmpty(ref.watch(_currentOscarsProvider));
+  return oscars.map((o) => o.canonCategory).toSet().toList();
+});
+
+final _availableMovieSuggestionsProvider = Provider<List<_MovieSuggestion>>((
+  ref,
+) {
+  final oscars = _oscarsDataOrEmpty(ref.watch(_currentOscarsProvider));
+  final byFilmId = <String, _MovieSuggestion>{};
+
+  for (final oscar in oscars) {
+    final filmId = oscar.filmId.trim();
+    final title = oscar.film.trim();
+    if (filmId.isEmpty || title.isEmpty) {
+      continue;
+    }
+    byFilmId.putIfAbsent(
+      filmId,
+      () => _MovieSuggestion(filmId: filmId, title: title),
+    );
+  }
+
+  final suggestions = byFilmId.values.toList();
+  suggestions.sort((a, b) => a.title.compareTo(b.title));
+  return suggestions;
+});
+
+final _filteredOscarsProvider = Provider<List<OscarWinner>>((ref) {
+  final oscars = _oscarsDataOrEmpty(ref.watch(_currentOscarsProvider));
+  final selectedDecade = ref.watch(selectedDecadeProvider);
+  final selectedCategory = ref.watch(_selectedCategoryProvider);
+  final showOnlyWinners = ref.watch(_showOnlyWinnersProvider);
+  final selectedYear = ref.watch(_selectedYearProvider);
+  final selectedMovieId = ref.watch(_selectedMovieIdProvider)?.trim();
+  final selectedMovieTitle = ref.watch(_selectedMovieTitleProvider)?.trim();
+  final normalizedMovieTitle = selectedMovieTitle?.toLowerCase();
+
+  final filtered = oscars.where((oscar) {
+    final decadeMatch = selectedDecade == kAllDecades || selectedDecade == null
+        ? true
+        : (oscar.yearFilm ~/ 10) * 10 == selectedDecade;
+    final yearMatch = selectedYear == null || oscar.yearFilm == selectedYear;
+    final movieMatch = selectedMovieId != null && selectedMovieId.isNotEmpty
+        ? oscar.filmId == selectedMovieId
+        : normalizedMovieTitle == null ||
+              normalizedMovieTitle.isEmpty ||
+              oscar.film.toLowerCase().contains(normalizedMovieTitle);
+    if (selectedCategory == null) {
+      return decadeMatch &&
+          yearMatch &&
+          movieMatch &&
+          (showOnlyWinners ? oscar.winner == true : true);
+    }
+    if (selectedCategory == '__ACTING__') {
+      return decadeMatch &&
+          yearMatch &&
+          movieMatch &&
+          oscar.className?.toLowerCase() == 'acting' &&
+          (showOnlyWinners ? oscar.winner == true : true);
+    }
+    return decadeMatch &&
+        yearMatch &&
+        movieMatch &&
+        oscar.canonCategory == selectedCategory &&
+        (showOnlyWinners ? oscar.winner == true : true);
+  }).toList();
+
+  filtered.sort((a, b) {
+    final yearCompare = b.yearFilm.compareTo(a.yearFilm);
+    if (yearCompare != 0) return yearCompare;
+
+    final categoryCompare = a.canonCategory.compareTo(b.canonCategory);
+    if (categoryCompare != 0) return categoryCompare;
+
+    final nameCompare = a.name.compareTo(b.name);
+    if (nameCompare != 0) return nameCompare;
+
+    return a.film.compareTo(b.film);
+  });
+
+  return filtered;
+});
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -32,24 +144,27 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedDecade = ref.watch(selectedDecadeProvider);
     final availableDecadesAsync = ref.watch(availableDecadesProvider);
-    final oscarsByDecadeAsync = ref.watch(
-      selectedDecade == kAllDecades || selectedDecade == null
-          ? oscarsByDecadeProvider(kAllDecades)
-          : oscarsByDecadeProvider(selectedDecade),
+    final currentOscarsAsync = ref.watch(_currentOscarsProvider);
+    final availableYears = ref.watch(_availableYearsProvider);
+    final canonCategories = ref.watch(_canonCategoriesProvider);
+    final availableMovieSuggestions = ref.watch(
+      _availableMovieSuggestionsProvider,
     );
+    final filteredOscars = ref.watch(_filteredOscarsProvider);
     final selectedCategory = ref.watch(_selectedCategoryProvider);
+    final selectedMovieTitle = ref.watch(_selectedMovieTitleProvider);
     final showOnlyWinners = ref.watch(_showOnlyWinnersProvider);
     final selectedYear = ref.watch(_selectedYearProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: const Text(
           'Oscar Nominations',
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
         ),
         centerTitle: false,
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        toolbarHeight: 60, // Reset to default or smaller height
+        toolbarHeight: 60,
         leading: Builder(
           builder: (context) => IconButton(
             icon: const Icon(Icons.menu, size: 20),
@@ -58,7 +173,6 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         actions: [
-          // Decade dropdown (PopupMenuButton style)
           availableDecadesAsync.when(
             data: (decades) {
               final sortedDecades = [...decades]
@@ -127,212 +241,215 @@ class HomeScreen extends ConsumerWidget {
             loading: () => const CircularProgressIndicator(),
             error: (error, stack) => const Icon(Icons.error),
           ),
-          // Year dropdown (PopupMenuButton style)
-          oscarsByDecadeAsync.when(
-            data: (oscars) {
-              final availableYears =
-                  oscars.map((o) => o.yearFilm).toSet().toList()
-                    ..sort((a, b) => b.compareTo(a));
-
-              // Updated Year dropdown using non-nullable int with a sentinel value for "All Years"
-              return PopupMenuButton<int>(
-                onSelected: (year) {
-                  if (year == kAllYears) {
-                    ref.read(_selectedYearProvider.notifier).set(null);
-                  } else {
-                    ref.read(_selectedYearProvider.notifier).set(year);
-                  }
-                },
-                itemBuilder: (context) => [
-                  // "All Years" option using sentinel value
-                  PopupMenuItem<int>(
-                    value: kAllYears,
-                    child: ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        'All Years',
-                        style: TextStyle(
-                          fontWeight: selectedYear == null
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                      ),
-                      trailing: selectedYear == null
-                          ? Icon(
-                              Icons.check,
-                              color: Theme.of(context).colorScheme.primary,
-                              size: 16,
-                            )
-                          : null,
+          PopupMenuButton<int>(
+            onSelected: (year) {
+              if (year == kAllYears) {
+                ref.read(_selectedYearProvider.notifier).set(null);
+              } else {
+                ref.read(_selectedYearProvider.notifier).set(year);
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem<int>(
+                value: kAllYears,
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'All Years',
+                    style: TextStyle(
+                      fontWeight: selectedYear == null
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                   ),
-                  const PopupMenuDivider(),
-                  // Year options
-                  ...availableYears.map(
-                    (year) => PopupMenuItem<int>(
-                      value: year,
-                      height: 14,
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          year.toString(),
-                          style: TextStyle(
-                            fontWeight: year == selectedYear
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                            fontSize: 14.0,
-                          ),
-                        ),
-                        trailing: year == selectedYear
-                            ? Icon(
-                                Icons.check,
-                                color: Theme.of(context).colorScheme.primary,
-                                size: 16,
-                              )
-                            : null,
+                  trailing: selectedYear == null
+                      ? Icon(
+                          Icons.check,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 16,
+                        )
+                      : null,
+                ),
+              ),
+              const PopupMenuDivider(),
+              ...availableYears.map(
+                (year) => PopupMenuItem<int>(
+                  value: year,
+                  height: 14,
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      year.toString(),
+                      style: TextStyle(
+                        fontWeight: year == selectedYear
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        fontSize: 14,
                       ),
                     ),
-                  ),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.all(4.0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        selectedYear == null
-                            ? 'All Years'
-                            : selectedYear.toString(),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.normal,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const Icon(Icons.arrow_drop_down),
-                    ],
+                    trailing: year == selectedYear
+                        ? Icon(
+                            Icons.check,
+                            color: Theme.of(context).colorScheme.primary,
+                            size: 16,
+                          )
+                        : null,
                   ),
                 ),
-              );
-            },
-            loading: () => const SizedBox.shrink(),
-            error: (error, stack) => const SizedBox.shrink(),
+              ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.all(4.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    selectedYear == null
+                        ? 'All Years'
+                        : selectedYear.toString(),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.normal,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
+            ),
           ),
         ],
       ),
       drawer: const OscarsAppDrawer(selected: 'home'),
       body: Column(
         children: [
-          // Category and winner filter row (use oscarsByDecadeAsync)
-          oscarsByDecadeAsync.when(
-            data: (oscars) {
-              final canonCategories = oscars
-                  .map((o) => o.canonCategory)
-                  .toSet()
-                  .toList();
-
-              // Debug: Print first few categories to see actual names
-              debugPrint(
-                'Sample categories: ${canonCategories.take(10).toList()}',
-              );
-
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 2,
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 2,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.max,
+                  children: [
+                    Expanded(
+                      child: CategoryDropdownWidget(
+                        selectedCategory: selectedCategory == '__ACTING__'
+                            ? '__ACTING__'
+                            : canonCategories.contains(selectedCategory)
+                            ? selectedCategory
+                            : null,
+                        categoryList: canonCategories,
+                        onChanged: (value) {
+                          ref
+                              .read(_selectedCategoryProvider.notifier)
+                              .set(value);
+                        },
+                        hintText: 'Filter by category',
+                        showAllOscars: false,
+                        actingCategoriesValue: '__ACTING__',
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.max,
+                    const SizedBox(width: 16),
+                    Row(
                       children: [
-                        Expanded(
-                          child: CategoryDropdownWidget(
-                            selectedCategory: selectedCategory == '__ACTING__'
-                                ? '__ACTING__'
-                                : canonCategories.contains(selectedCategory)
-                                ? selectedCategory
-                                : null,
-                            categoryList: canonCategories,
-                            onChanged: (value) {
-                              ref
-                                  .read(_selectedCategoryProvider.notifier)
-                                  .set(value);
-                            },
-                            hintText: 'Filter by category',
-                            showAllOscars: false,
-                            actingCategoriesValue: '__ACTING__',
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Row(
-                          children: [
-                            const Text('Winners only'),
-                            Switch(
-                              value: showOnlyWinners,
-                              onChanged: (value) {
-                                ref
-                                    .read(_showOnlyWinnersProvider.notifier)
-                                    .set(value);
-                              },
-                            ),
-                          ],
+                        const Text('Winners only'),
+                        Switch(
+                          value: showOnlyWinners,
+                          onChanged: (value) {
+                            ref
+                                .read(_showOnlyWinnersProvider.notifier)
+                                .set(value);
+                          },
                         ),
                       ],
                     ),
-                  ),
-                ],
-              );
-            },
-            loading: () => const SizedBox.shrink(),
-            error: (error, stack) => const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 2,
+                ),
+                child: TypeAheadField<_MovieSuggestion>(
+                  debounceDuration: const Duration(milliseconds: 150),
+                  suggestionsCallback: (pattern) {
+                    final query = pattern.trim().toLowerCase();
+                    if (query.isEmpty) {
+                      return const <_MovieSuggestion>[];
+                    }
+                    return availableMovieSuggestions
+                        .where(
+                          (movie) => movie.title.toLowerCase().contains(query),
+                        )
+                        .take(20)
+                        .toList();
+                  },
+                  builder: (context, controller, focusNode) {
+                    final desired = selectedMovieTitle ?? '';
+                    if (controller.text != desired) {
+                      controller.value = TextEditingValue(
+                        text: desired,
+                        selection: TextSelection.collapsed(
+                          offset: desired.length,
+                        ),
+                      );
+                    }
+                    return TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      onChanged: (value) {
+                        ref.read(_selectedMovieIdProvider.notifier).set(null);
+                        ref
+                            .read(_selectedMovieTitleProvider.notifier)
+                            .set(value.trim().isEmpty ? null : value);
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Movie Lookup',
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                        suffixIcon: desired.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  ref
+                                      .read(_selectedMovieIdProvider.notifier)
+                                      .set(null);
+                                  ref
+                                      .read(
+                                        _selectedMovieTitleProvider.notifier,
+                                      )
+                                      .set(null);
+                                  controller.clear();
+                                },
+                              )
+                            : null,
+                      ),
+                    );
+                  },
+                  itemBuilder: (context, suggestion) =>
+                      ListTile(title: Text(suggestion.title)),
+                  onSelected: (suggestion) {
+                    ref
+                        .read(_selectedMovieIdProvider.notifier)
+                        .set(suggestion.filmId);
+                    ref
+                        .read(_selectedMovieTitleProvider.notifier)
+                        .set(suggestion.title);
+                  },
+                  emptyBuilder: (context) => const SizedBox.shrink(),
+                  hideOnEmpty: true,
+                ),
+              ),
+            ],
           ),
           Expanded(
-            child: oscarsByDecadeAsync.when(
-              data: (oscars) {
-                final filtered = oscars.where((oscar) {
-                  final decadeMatch =
-                      selectedDecade == kAllDecades || selectedDecade == null
-                      ? true
-                      : (oscar.yearFilm ~/ 10) * 10 == selectedDecade;
-                  final yearMatch =
-                      selectedYear == null || oscar.yearFilm == selectedYear;
-                  if (selectedCategory == null) {
-                    return decadeMatch &&
-                        yearMatch &&
-                        (showOnlyWinners ? oscar.winner == true : true);
-                  } else if (selectedCategory == '__ACTING__') {
-                    // Special filter for all acting nominations using className
-                    return decadeMatch &&
-                        yearMatch &&
-                        oscar.className?.toLowerCase() == 'acting' &&
-                        (showOnlyWinners ? oscar.winner == true : true);
-                  } else {
-                    return decadeMatch &&
-                        yearMatch &&
-                        oscar.canonCategory == selectedCategory &&
-                        (showOnlyWinners ? oscar.winner == true : true);
-                  }
-                }).toList();
-
-                filtered.sort((a, b) {
-                  final yearCompare = b.yearFilm.compareTo(a.yearFilm);
-                  if (yearCompare != 0) return yearCompare;
-
-                  final categoryCompare = a.canonCategory.compareTo(
-                    b.canonCategory,
-                  );
-                  if (categoryCompare != 0) return categoryCompare;
-
-                  final nameCompare = a.name.compareTo(b.name);
-                  if (nameCompare != 0) return nameCompare;
-
-                  return a.film.compareTo(b.film);
-                });
-
-                if (filtered.isEmpty) {
-                  // Check if the database is completely empty
+            child: currentOscarsAsync.when(
+              data: (_) {
+                if (filteredOscars.isEmpty) {
                   final dbService = ref.read(databaseServiceProvider);
                   final isDatabaseEmpty = dbService.isEmpty;
 
@@ -376,7 +493,7 @@ class HomeScreen extends ConsumerWidget {
                   );
                 }
 
-                return OscarMovieGrid(oscars: filtered);
+                return OscarMovieGrid(oscars: filteredOscars);
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stack) => Center(
@@ -454,4 +571,28 @@ class _ShowOnlyWinnersNotifier extends Notifier<bool> {
 
   void toggle() => state = !state;
   void set(bool value) => state = value;
+}
+
+final _selectedMovieIdProvider =
+    NotifierProvider<_SelectedMovieIdNotifier, String?>(
+      _SelectedMovieIdNotifier.new,
+    );
+
+class _SelectedMovieIdNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? value) => state = value;
+}
+
+final _selectedMovieTitleProvider =
+    NotifierProvider<_SelectedMovieTitleNotifier, String?>(
+      _SelectedMovieTitleNotifier.new,
+    );
+
+class _SelectedMovieTitleNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? value) => state = value;
 }

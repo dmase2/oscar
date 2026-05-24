@@ -3,13 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/oscar_winner.dart';
 import '../repositories/objectbox_oscar_repository.dart';
 import '../repositories/oscar_repository.dart';
-import '../services/database_service.dart';
 import '../services/oscar_service.dart';
-
-/// Provider for the database service
-final databaseServiceProvider = Provider<DatabaseService>((ref) {
-  return DatabaseService.instance;
-});
+import 'oscar_providers.dart';
 
 /// Provider for the Oscar repository
 final oscarRepositoryProvider = Provider<OscarRepository>((ref) {
@@ -28,8 +23,7 @@ final oscarDataRepositoryProvider = FutureProvider<List<OscarWinner>>((
 /// Provider for Oscar data filtered by decade using the repository pattern
 final oscarsByDecadeRepositoryProvider =
     FutureProvider.family<List<OscarWinner>, int>((ref, decade) async {
-      final repository = ref.read(oscarRepositoryProvider);
-      final allOscars = await repository.getAllOscars();
+      final allOscars = await ref.watch(oscarDataRepositoryProvider.future);
       final endYear = decade + 9;
       return allOscars
           .where((o) => o.yearFilm >= decade && o.yearFilm <= endYear)
@@ -40,8 +34,7 @@ final oscarsByDecadeRepositoryProvider =
 final availableDecadesRepositoryProvider = FutureProvider<List<int>>((
   ref,
 ) async {
-  final repository = ref.read(oscarRepositoryProvider);
-  final allOscars = await repository.getAllOscars();
+  final allOscars = await ref.watch(oscarDataRepositoryProvider.future);
   final decades = <int>{};
   for (final oscar in allOscars) {
     final decade = (oscar.yearFilm ~/ 10) * 10;
@@ -55,16 +48,18 @@ final availableDecadesRepositoryProvider = FutureProvider<List<int>>((
 final specialAwardsRepositoryProvider = FutureProvider<List<OscarWinner>>((
   ref,
 ) async {
-  final repository = ref.read(oscarRepositoryProvider);
-  return await repository.getSpecialAwards();
+  final allOscars = await ref.watch(oscarDataRepositoryProvider.future);
+  return allOscars
+      .where((o) => o.className?.toLowerCase() == 'special')
+      .toList();
 });
 
 /// Provider for winners only using the repository pattern
 final winnersRepositoryProvider = FutureProvider<List<OscarWinner>>((
   ref,
 ) async {
-  final repository = ref.read(oscarRepositoryProvider);
-  return await repository.getWinners();
+  final allOscars = await ref.watch(oscarDataRepositoryProvider.future);
+  return allOscars.where((o) => o.winner).toList();
 });
 
 /// Provider for searching Oscars using the repository pattern

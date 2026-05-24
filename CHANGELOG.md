@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.1] - 2026-03-20
+
+### Changed
+- Reduced spacing throughout the Nominee Lookup screen
+- Renamed "Nominee Lookup" hint text on main page to "Movie Lookup"
+
+### Removed
+- "Nominee ID Lookup" entry from the app drawer
+
+## [1.3.0] - 2026-03-16
+
+### Added
+- `update_data.py` master data-update script: scrape box office for a new year,
+  merge all `boxoffice_YYYY.csv` files into `assets/data/all_boxoffice.csv`,
+  optionally replace `oscar_nominee.csv`, and stamp `assets/data/data_info.json`
+  with the current date and Academy Awards ceremony number
+- `assets/data/data_info.json` — bundled data freshness metadata (`dataUpdatedAt`,
+  `lastCeremony`, `generatedAt`) stamped by the update script
+- Settings screen **Data Information** section showing:
+  - *CSV data as of* — date the bundled data was last updated (from `data_info.json`)
+  - *Database loaded* — date/time the device's local ObjectBox DB was last
+    populated from CSV (stored in SharedPreferences)
+- `BoxOfficeService.getDbLoadedAt()` — static helper returning the SharedPreferences
+  `db_loaded_at` timestamp written after every successful CSV import
+
+### Fixed
+- Android `versionCode` and `versionName` were hardcoded to `1` / `"1.0"` in
+  `build.gradle.kts`, causing `INSTALL_FAILED_VERSION_DOWNGRADE` on every reinstall.
+  Both now use `flutter.versionCode` / `flutter.versionName` so they track
+  `pubspec.yaml` automatically.
+
 ## [1.2.1] - 2026-02-09
 
 ### Changed

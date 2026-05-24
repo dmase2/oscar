@@ -1,4 +1,4 @@
-package com.example.oscars
+package com.djmc.oscars
 
 import io.flutter.embedding.android.FlutterActivity
 

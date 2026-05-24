@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/oscar_winner.dart';
@@ -20,6 +21,19 @@ final databaseServiceProvider = Provider<DatabaseService>((ref) {
   return DatabaseService.instance;
 });
 
+/// Set to true after a manual "Clear Database" to suppress the auto-reload
+/// that oscarDataProvider would otherwise trigger when it sees an empty DB.
+final dbExplicitlyClearedProvider = NotifierProvider<_DbClearedNotifier, bool>(
+  _DbClearedNotifier.new,
+);
+
+class _DbClearedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
 // State provider to track database refresh state - increment to force reload
 final databaseRefreshProvider = NotifierProvider<_DatabaseRefreshNotifier, int>(
   _DatabaseRefreshNotifier.new,
@@ -38,47 +52,28 @@ final oscarDataProvider = FutureProvider<List<OscarWinner>>((ref) async {
   ref.watch(databaseRefreshProvider);
 
   var data = List<OscarWinner>.from(dbService.getAllOscarWinners());
-  print('DEBUG: oscarDataProvider loaded ${data.length} records');
+  if (kDebugMode)
+    print('DEBUG: oscarDataProvider loaded ${data.length} records');
 
-  // Auto-load data if database is empty (first-time setup)
-  if (data.isEmpty) {
-    print('DEBUG: Database is empty - auto-loading data from CSV...');
+  // Auto-load data if database is empty (first-time setup).
+  // Skip if the user explicitly cleared the DB — they want it to stay empty.
+  final explicitlyCleared = ref.watch(dbExplicitlyClearedProvider);
+  if (data.isEmpty && !explicitlyCleared) {
+    if (kDebugMode)
+      print('DEBUG: Database is empty - auto-loading data from CSV...');
     try {
       // Import the service class
       final winners =
           await OscarWinnerFromNomineeCsvService.loadOscarWinnersFromNomineeCsv();
       await dbService.insertOscarWinners(winners);
       data = List<OscarWinner>.from(dbService.getAllOscarWinners());
-      print('DEBUG: Auto-loaded ${data.length} records from CSV');
+      if (kDebugMode)
+        print('DEBUG: Auto-loaded ${data.length} records from CSV');
     } catch (e) {
-      print('DEBUG: Failed to auto-load data from CSV: $e');
-      print('DEBUG: User will need to manually load via Settings');
+      if (kDebugMode) print('DEBUG: Failed to auto-load data from CSV: $e');
+      if (kDebugMode)
+        print('DEBUG: User will need to manually load via Settings');
     }
-  }
-
-  // Debug specific decades that user is asking about
-  final years2000s = data
-      .where((o) => o.yearFilm >= 2000 && o.yearFilm <= 2009)
-      .length;
-  final years2010s = data
-      .where((o) => o.yearFilm >= 2010 && o.yearFilm <= 2019)
-      .length;
-  final years1990s = data
-      .where((o) => o.yearFilm >= 1990 && o.yearFilm <= 1999)
-      .length;
-  final years2020s = data
-      .where((o) => o.yearFilm >= 2020 && o.yearFilm <= 2029)
-      .length;
-
-  print(
-    'DEBUG: Year breakdown - 1990s: $years1990s, 2000s: $years2000s, 2010s: $years2010s, 2020s: $years2020s',
-  );
-
-  if (data.isNotEmpty) {
-    // Show sample years for debugging
-    final yearSample = data.map((o) => o.yearFilm).toSet().take(10).toList()
-      ..sort();
-    print('DEBUG: Sample years in database: $yearSample');
   }
 
   return data;
@@ -93,12 +88,18 @@ final refreshOscarDataProvider = Provider<void Function()>((ref) {
     ref.read(databaseRefreshProvider.notifier).refresh();
 
     // Provide helpful debug info
-    final count = dbService.getAllOscarWinners().length;
-    if (count == 0) {
-      print('DEBUG: Refresh triggered but database is empty ($count records)');
-      print('DEBUG: Use Settings > "Reload Database from CSV" to load data');
-    } else {
-      print('DEBUG: Oscar data providers refreshed ($count records available)');
+    if (kDebugMode) {
+      final count = dbService.getAllOscarWinners().length;
+      if (count == 0) {
+        print(
+          'DEBUG: Refresh triggered but database is empty ($count records)',
+        );
+        print('DEBUG: Use Settings > "Reload Database from CSV" to load data');
+      } else {
+        print(
+          'DEBUG: Oscar data providers refreshed ($count records available)',
+        );
+      }
     }
   };
 });
@@ -107,7 +108,7 @@ final oscarsByDecadeProvider = FutureProvider.family<List<OscarWinner>, int>((
   ref,
   decade,
 ) async {
-  final allOscars = await ref.read(oscarDataProvider.future);
+  final allOscars = await ref.watch(oscarDataProvider.future);
 
   // If decade is -1 (kAllDecades), return all oscars
   if (decade == -1) {
@@ -121,20 +122,19 @@ final oscarsByDecadeProvider = FutureProvider.family<List<OscarWinner>, int>((
 });
 
 final availableDecadesProvider = FutureProvider<List<int>>((ref) async {
-  final allOscars = await ref.read(oscarDataProvider.future);
+  final allOscars = await ref.watch(oscarDataProvider.future);
   final decades = <int>{};
   for (final oscar in allOscars) {
     final decade = (oscar.yearFilm ~/ 10) * 10;
     decades.add(decade);
   }
   final sortedDecades = decades.toList()..sort();
-  print('DEBUG: Available decades (from memory): $sortedDecades');
-
-  // Debug specific decades user is asking about
-  final has2000s = sortedDecades.contains(2000);
-  final has2010s = sortedDecades.contains(2010);
-  print('DEBUG: 2000s available: $has2000s, 2010s available: $has2010s');
-
+  if (kDebugMode) {
+    print('DEBUG: Available decades (from memory): $sortedDecades');
+    final has2000s = sortedDecades.contains(2000);
+    final has2010s = sortedDecades.contains(2010);
+    print('DEBUG: 2000s available: $has2000s, 2010s available: $has2010s');
+  }
   return sortedDecades;
 });
 

@@ -38,14 +38,8 @@ class _NomineeLookupScreenState extends State<NomineeLookupScreen> {
     final nominee = db.getNomineeById(nomineeId);
 
     if (nominee != null) {
-      // Get all Oscar winners for this nominee
-      final allWinners = db.getAllOscarWinners();
-      final nomineeWinners = allWinners
-          .where(
-            (w) =>
-                w.nomineeId.split('|').map((n) => n.trim()).contains(nomineeId),
-          )
-          .toList();
+      // Use indexed query instead of loading all 12k records
+      final nomineeWinners = db.getOscarWinnersContainingNomineeId(nomineeId);
 
       setState(() {
         _selectedNominee = nominee;
@@ -101,7 +95,7 @@ class _NomineeLookupScreenState extends State<NomineeLookupScreen> {
       appBar: AppBar(title: const Text('Nominee Lookup')),
       drawer: const OscarsAppDrawer(selected: 'nominee_lookup'),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -118,7 +112,7 @@ class _NomineeLookupScreenState extends State<NomineeLookupScreen> {
                 }
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 4),
             Row(
               children: [
                 ElevatedButton(
@@ -130,7 +124,7 @@ class _NomineeLookupScreenState extends State<NomineeLookupScreen> {
                   },
                   child: const Text('Lookup'),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 8),
                 if (_nominations.isNotEmpty)
                   ElevatedButton(
                     onPressed: _printNominations,
@@ -138,7 +132,7 @@ class _NomineeLookupScreenState extends State<NomineeLookupScreen> {
                   ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
             if (_loading)
               const Center(child: CircularProgressIndicator())
             else if (_selectedNominee != null) ...[
@@ -149,9 +143,9 @@ class _NomineeLookupScreenState extends State<NomineeLookupScreen> {
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               Text('ID: ${_selectedNominee!.nomineeId}'),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               Text('Films: ${_nominations.length}'),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               Expanded(
                 child: ListView.builder(
                   itemCount: _nominations.length,

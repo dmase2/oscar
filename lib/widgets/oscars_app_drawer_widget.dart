@@ -42,7 +42,7 @@ class OscarsAppDrawer extends StatelessWidget {
                 ),
                 ListTile(
                   title: const Text('Movie Lookup'),
-                  leading: Icon(Icons.movie),
+                  leading: const Icon(Icons.movie),
                   selected: selected == 'movie_lookup',
                   onTap: () {
                     Navigator.pop(context);
@@ -73,12 +73,12 @@ class OscarsAppDrawer extends StatelessWidget {
                   },
                 ),
                 ListTile(
-                  title: const Text('Nominee ID Lookup'),
-                  leading: const Icon(Icons.person_search),
-                  selected: selected == 'nominee_lookup',
+                  title: const Text('Box Office List'),
+                  leading: const Icon(Icons.list_alt),
+                  selected: selected == 'boxoffice_list',
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.pushReplacementNamed(context, '/nominee_lookup');
+                    Navigator.pushReplacementNamed(context, '/boxoffice_list');
                   },
                 ),
                 ListTile(
@@ -94,11 +94,8 @@ class OscarsAppDrawer extends StatelessWidget {
             ),
           ),
           const Divider(),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 8.0,
-            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: _LearnModeSwitch(),
           ),
         ],

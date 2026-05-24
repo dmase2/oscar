@@ -102,7 +102,7 @@ class OscarButton extends StatelessWidget {
       buttonIcon = SizedBox(
         width: _getIconSize(),
         height: _getIconSize(),
-        child: CircularProgressIndicator(
+        child: const CircularProgressIndicator(
           strokeWidth: 2,
           valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
         ),

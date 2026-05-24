@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'omdb_service.dart';
+
+enum TmdbPosterSize { thumbnail, detail }
 
 class TmdbService {
   static Future<int?> fetchTotalBoxOffice(String title, int year) async {
@@ -34,12 +37,21 @@ class TmdbService {
   static const String _apiKey =
       '4572c6689ec8341e580bdd81a126d08d'; // Replace with your TMDb API key
   static const String _baseUrl = 'https://api.themoviedb.org/3/search/movie';
-  static const String _imageBaseUrl = 'https://image.tmdb.org/t/p/w500';
+
+  static String _imageBaseUrl(TmdbPosterSize size) {
+    switch (size) {
+      case TmdbPosterSize.detail:
+        return 'https://image.tmdb.org/t/p/w780';
+      case TmdbPosterSize.thumbnail:
+        return 'https://image.tmdb.org/t/p/w342';
+    }
+  }
 
   static Future<String?> fetchPosterUrl(
     String title,
     int year, {
     String? imdbId,
+    TmdbPosterSize imageSize = TmdbPosterSize.thumbnail,
   }) async {
     final queryParameters = {
       'api_key': _apiKey,
@@ -48,9 +60,7 @@ class TmdbService {
     };
     final uri = Uri.parse(_baseUrl).replace(queryParameters: queryParameters);
     try {
-      print('TMDb REQUEST: $uri');
       final response = await http.get(uri);
-      print('TMDb RESPONSE (${response.statusCode}): ${response.body}');
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (data['results'] != null && data['results'].isNotEmpty) {
@@ -71,36 +81,43 @@ class TmdbService {
           final movie = exactMatch ?? results[0];
           final posterPath = movie['poster_path'];
           if (posterPath != null) {
-            final posterUrl = '$_imageBaseUrl$posterPath';
-            print('TMDb POSTER URL: $posterUrl');
+            final posterUrl = '${_imageBaseUrl(imageSize)}$posterPath';
             return posterUrl;
-          } else {
-            print(
-              'TMDb NO POSTER PATH for "$title" ($year) in matched movie: ${movie['title']} (${movie['release_date']})',
+          }
+
+          if (kDebugMode) {
+            debugPrint(
+              'TMDb missing poster path for "$title" ($year), matched="${movie['title']}" (${movie['release_date']}).',
             );
           }
-        } else {
-          print('TMDb NO RESULTS for "$title" ($year)');
+        } else if (kDebugMode) {
+          debugPrint('TMDb had no results for "$title" ($year).');
         }
-      } else {
-        print('TMDb ERROR: HTTP ${response.statusCode}');
+      } else if (kDebugMode) {
+        debugPrint(
+          'TMDb request failed for "$title" ($year) with HTTP ${response.statusCode}.',
+        );
       }
     } catch (e, st) {
-      print('TMDb HTTP Exception: $e\n$st');
+      if (kDebugMode) {
+        debugPrint('TMDb HTTP exception for "$title" ($year): $e\n$st');
+      }
     }
+
     // Try OMDb as fallback
     if (imdbId != null && imdbId.isNotEmpty) {
       try {
-        print('Trying OMDb for poster...');
         final omdbPoster = await OmdbService.fetchPosterUrl(imdbId);
         if (omdbPoster != null) {
-          print('OMDb POSTER URL: $omdbPoster');
           return omdbPoster;
         }
       } catch (e, st) {
-        print('OMDb HTTP Exception: $e\n$st');
+        if (kDebugMode) {
+          debugPrint('OMDb fallback exception for imdbId=$imdbId: $e\n$st');
+        }
       }
     }
+
     return null;
   }
 }

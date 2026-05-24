@@ -40,8 +40,9 @@ class BoxOfficeMojoScraper {
         final value = row.querySelector('.a-size-medium')?.text.trim();
         if (label != null && value != null) {
           if (label.contains('domestic')) revenueMap['domestic'] = value;
-          if (label.contains('international'))
+          if (label.contains('international')) {
             revenueMap['international'] = value;
+          }
           if (label.contains('worldwide')) revenueMap['worldwide'] = value;
         }
       }

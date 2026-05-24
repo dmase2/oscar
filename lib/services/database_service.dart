@@ -59,6 +59,17 @@ class DatabaseService {
     return results;
   }
 
+  /// Returns all OscarWinner rows where the nomineeId field contains [nomineeId].
+  /// Uses an ObjectBox contains() query — avoids loading the full table.
+  List<OscarWinner> getOscarWinnersContainingNomineeId(String nomineeId) {
+    final query = oscarBox
+        .query(OscarWinner_.nomineeId.contains(nomineeId))
+        .build();
+    final results = query.find();
+    query.close();
+    return results;
+  }
+
   void close() {
     store.close();
   }
@@ -88,7 +99,9 @@ class DatabaseService {
   }
 
   List<Nominee> getNomineesByName(String name) {
-    final query = nomineeBox.query(Nominee_.name.contains(name)).build();
+    final query = nomineeBox
+        .query(Nominee_.name.contains(name, caseSensitive: false))
+        .build();
     final results = query.find();
     query.close();
     return results;

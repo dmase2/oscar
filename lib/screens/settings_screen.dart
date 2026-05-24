@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show Platform, exit;
 import 'dart:math';
 
@@ -16,8 +17,51 @@ import '../providers/shade_opacity_provider.dart';
 import '../services/box_office_service.dart';
 import '../widgets/oscars_app_drawer_widget.dart';
 
-class SettingsScreen extends ConsumerWidget {
+/// Holds the two data-freshness dates shown in Settings.
+class _DataInfo {
+  final String? csvDataUpdatedAt; // from assets/data/data_info.json
+  final String? lastCeremony; // from assets/data/data_info.json
+  final String? dbLoadedAt; // from SharedPreferences
+
+  const _DataInfo({this.csvDataUpdatedAt, this.lastCeremony, this.dbLoadedAt});
+}
+
+Future<_DataInfo> _loadDataInfo() async {
+  String? csvDate;
+  String? ceremony;
+  try {
+    final raw = await rootBundle.loadString('assets/data/data_info.json');
+    final json = jsonDecode(raw) as Map<String, dynamic>;
+    csvDate = json['dataUpdatedAt'] as String?;
+    final c = json['lastCeremony'];
+    if (c != null) ceremony = c.toString();
+  } catch (_) {}
+
+  final dbLoaded = await BoxOfficeService.getDbLoadedAt();
+  return _DataInfo(
+    csvDataUpdatedAt: csvDate,
+    lastCeremony: ceremony,
+    dbLoadedAt: dbLoaded,
+  );
+}
+
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  late Future<_DataInfo> _dataInfoFuture;
+  late final Future<PackageInfo> _packageInfoFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _dataInfoFuture = _loadDataInfo();
+    _packageInfoFuture = PackageInfo.fromPlatform();
+  }
 
   Future<void> _clearDatabase(BuildContext context, WidgetRef ref) async {
     // Confirm action with user
@@ -43,6 +87,9 @@ class SettingsScreen extends ConsumerWidget {
 
     if (confirm != true) return;
     final dbService = ref.read(databaseServiceProvider);
+    final oscarWinnerCount = dbService.oscarBox.count();
+    final nomineeCount = dbService.nomineeBox.count();
+    final posterCacheCount = dbService.posterCacheBox.count();
 
     // Show modal progress while clearing
     showDialog(
@@ -59,20 +106,34 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
 
-    // Perform clear operations
-    await Future.microtask(() => dbService.oscarBox.removeAll());
-    await BoxOfficeService.instance.clearBoxOfficeData();
+    // Perform clear operations — including nominees and poster cache so a
+    // subsequent reload doesn't accumulate duplicates.
+    await Future.microtask(() {
+      dbService.oscarBox.removeAll();
+      dbService.nomineeBox.removeAll();
+      dbService.posterCacheBox.removeAll();
+    });
+    final boxOfficeCount = await BoxOfficeService.instance.clearBoxOfficeData();
+    final totalDeleted =
+        oscarWinnerCount + nomineeCount + posterCacheCount + boxOfficeCount;
+
+    // Mark DB as intentionally empty so oscarDataProvider does NOT auto-reload.
+    ref.read(dbExplicitlyClearedProvider.notifier).set(true);
 
     // Dismiss progress
     if (context.mounted) Navigator.of(context).pop();
 
-    // Trigger provider refresh using the helper
+    // Trigger provider refresh so the UI reflects the empty state.
     ref.read(refreshOscarDataProvider)();
 
+    if (!context.mounted) return;
+    setState(() => _dataInfoFuture = _loadDataInfo());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'ObjectBox database cleared.',
+          'Deleted $totalDeleted records '
+          '($oscarWinnerCount winners, $nomineeCount nominees, '
+          '$posterCacheCount posters, $boxOfficeCount box office).',
           style: TextStyle(
             color: Theme.of(context).colorScheme.onInverseSurface,
           ),
@@ -123,8 +184,16 @@ class SettingsScreen extends ConsumerWidget {
     );
 
     // Perform reload operations
-    await Future.microtask(() => dbService.oscarBox.removeAll());
+    await Future.microtask(() {
+      dbService.oscarBox.removeAll();
+      dbService.nomineeBox.removeAll();
+      dbService.posterCacheBox.removeAll();
+    });
     await BoxOfficeService.instance.clearBoxOfficeData();
+
+    // Allow auto-reload logic to run again after an explicit clear.
+    ref.read(dbExplicitlyClearedProvider.notifier).set(false);
+
     final List<OscarWinner> winners =
         await OscarWinnerFromNomineeCsvService.loadOscarWinnersFromNomineeCsv();
     await dbService.insertOscarWinners(winners);
@@ -138,6 +207,8 @@ class SettingsScreen extends ConsumerWidget {
     // Trigger provider refresh using the helper
     ref.read(refreshOscarDataProvider)();
 
+    if (!context.mounted) return;
+    setState(() => _dataInfoFuture = _loadDataInfo());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -233,9 +304,8 @@ class SettingsScreen extends ConsumerWidget {
           title: const Text('Changelog'),
           content: SizedBox(
             width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: MarkdownWidget(data: changelog),
-            ),
+            height: MediaQuery.of(ctx).size.height * 0.6,
+            child: MarkdownWidget(data: changelog, shrinkWrap: true),
           ),
           actions: [
             TextButton(
@@ -284,7 +354,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
@@ -325,16 +395,16 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             const Divider(height: 32),
-            // Design System Demo Link
-            OscarButton(
-              text: 'Design System Demo',
-              onPressed: () {
-                Navigator.pushNamed(context, '/design_system');
-              },
-              variant: OscarButtonVariant.secondary,
-              isFullWidth: true,
-            ),
-            OscarSpacing.space4,
+            // Design System Demo Link (hidden)
+            // OscarButton(
+            //   text: 'Design System Demo',
+            //   onPressed: () {
+            //     Navigator.pushNamed(context, '/design_system');
+            //   },
+            //   variant: OscarButtonVariant.secondary,
+            //   isFullWidth: true,
+            // ),
+            // OscarSpacing.space4,
             OscarButton(
               text: 'Clear ObjectBox Database',
               onPressed: () => _clearDatabase(context, ref),
@@ -388,8 +458,48 @@ class SettingsScreen extends ConsumerWidget {
             const Divider(height: 32),
             Text('About', style: Theme.of(context).textTheme.headlineMedium),
             OscarSpacing.space2,
+            FutureBuilder<_DataInfo>(
+              future: _dataInfoFuture,
+              builder: (context, snap) {
+                final info = snap.data;
+                String csvLabel = info?.csvDataUpdatedAt ?? '—';
+                if (info?.lastCeremony != null) {
+                  csvLabel += '  (ceremony ${info!.lastCeremony})';
+                }
+                String dbLabel = '—';
+                if (info?.dbLoadedAt != null) {
+                  try {
+                    final dt = DateTime.parse(info!.dbLoadedAt!).toLocal();
+                    dbLabel =
+                        '${dt.year}-'
+                        '${dt.month.toString().padLeft(2, '0')}-'
+                        '${dt.day.toString().padLeft(2, '0')} '
+                        '${dt.hour.toString().padLeft(2, '0')}:'
+                        '${dt.minute.toString().padLeft(2, '0')}';
+                  } catch (_) {
+                    dbLabel = info!.dbLoadedAt!;
+                  }
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Data Information',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    OscarSpacing.space2,
+                    _DataInfoRow(label: 'CSV data as of', value: csvLabel),
+                    const SizedBox(height: 4),
+                    _DataInfoRow(label: 'Database loaded', value: dbLabel),
+                  ],
+                );
+              },
+            ),
+            const Divider(height: 32),
+            Text('About', style: Theme.of(context).textTheme.headlineMedium),
+            OscarSpacing.space2,
             FutureBuilder<PackageInfo>(
-              future: PackageInfo.fromPlatform(),
+              future: _packageInfoFuture,
               builder: (context, snapshot) {
                 final version = snapshot.data?.version ?? '—';
                 final buildNumber = snapshot.data?.buildNumber;
@@ -409,6 +519,35 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Simple two-column label / value row used in the Data Information section.
+class _DataInfoRow extends StatelessWidget {
+  const _DataInfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 140,
+          child: Text(
+            '$label:',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(value, style: Theme.of(context).textTheme.bodySmall),
+        ),
+      ],
     );
   }
 }

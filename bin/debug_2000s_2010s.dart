@@ -71,13 +71,13 @@ void main() async {
     if (data2000s.isNotEmpty) {
       final testRecord = data2000s.first;
       final calculatedDecade = (testRecord.yearFilm ~/ 10) * 10;
-      print('   Sample 2000s record: Year ${testRecord.yearFilm} -> Decade ${calculatedDecade}');
+      print('   Sample 2000s record: Year ${testRecord.yearFilm} -> Decade $calculatedDecade');
     }
     
     if (data2010s.isNotEmpty) {
       final testRecord = data2010s.first;
       final calculatedDecade = (testRecord.yearFilm ~/ 10) * 10;
-      print('   Sample 2010s record: Year ${testRecord.yearFilm} -> Decade ${calculatedDecade}');
+      print('   Sample 2010s record: Year ${testRecord.yearFilm} -> Decade $calculatedDecade');
     }
     
     print('\n5. Available decades (simulating provider logic)...');

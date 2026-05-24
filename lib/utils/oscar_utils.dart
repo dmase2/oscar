@@ -27,4 +27,10 @@ class OscarUtils {
   static bool shouldShowSongDetail(OscarWinner oscar) {
     return isOriginalSong(oscar) && oscar.detail.isNotEmpty;
   }
+
+  /// Checks if the Oscar is for an acting category
+  static bool isActingCategory(OscarWinner oscar) {
+    final cat = oscar.canonCategory.toUpperCase();
+    return cat.startsWith('ACTOR') || cat.startsWith('ACTRESS');
+  }
 }
