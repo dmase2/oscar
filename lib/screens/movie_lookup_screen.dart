@@ -219,8 +219,9 @@ class _MovieLookupScreenState extends State<MovieLookupScreen> {
                     children: [
                       Text(
                         entry.title,
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       if (year != null) ...[
                         const SizedBox(height: 6),

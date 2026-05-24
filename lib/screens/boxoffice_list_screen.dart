@@ -30,7 +30,9 @@ class _BoxOfficeListScreenState extends State<BoxOfficeListScreen> {
 
   Future<void> _loadRows() async {
     try {
-      final csvData = await rootBundle.loadString('assets/data/all_boxoffice.csv');
+      final csvData = await rootBundle.loadString(
+        'assets/data/all_boxoffice.csv',
+      );
       final rows = const CsvDecoder().convert(csvData);
       final parsed = <_BoxOfficeRow>[];
 
@@ -102,7 +104,8 @@ class _BoxOfficeListScreenState extends State<BoxOfficeListScreen> {
   }
 
   List<int> get _availableYears {
-    final years = _allRows.map((r) => r.year).toSet().toList()..sort((a, b) => b.compareTo(a));
+    final years = _allRows.map((r) => r.year).toSet().toList()
+      ..sort((a, b) => b.compareTo(a));
     return years;
   }
 
@@ -149,15 +152,15 @@ class _BoxOfficeListScreenState extends State<BoxOfficeListScreen> {
 
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open link')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Could not open link')));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open link: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not open link: $e')));
       }
     }
   }
@@ -234,7 +237,9 @@ class _BoxOfficeListScreenState extends State<BoxOfficeListScreen> {
                   Expanded(
                     child: _filteredRows.isEmpty
                         ? const Center(
-                            child: Text('No box office entries match this filter.'),
+                            child: Text(
+                              'No box office entries match this filter.',
+                            ),
                           )
                         : ListView.builder(
                             itemCount: _filteredRows.length,
@@ -245,24 +250,34 @@ class _BoxOfficeListScreenState extends State<BoxOfficeListScreen> {
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       InkWell(
                                         onTap: () => _openUrl(row.url),
                                         child: Text(
                                           row.title,
                                           style: TextStyle(
-                                            color: Theme.of(context).colorScheme.primary,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
                                             fontWeight: FontWeight.w700,
-                                            decoration: TextDecoration.underline,
+                                            decoration:
+                                                TextDecoration.underline,
                                           ),
                                         ),
                                       ),
                                       const SizedBox(height: 6),
                                       Text('Year: ${row.year}'),
-                                      Text('Worldwide: ${_formatMoney(row.worldwide)}'),
-                                      Text('Domestic: ${_formatMoney(row.domestic)}'),
-                                      Text('Foreign: ${_formatMoney(row.foreign)}'),
+                                      Text(
+                                        'Worldwide: ${_formatMoney(row.worldwide)}',
+                                      ),
+                                      Text(
+                                        'Domestic: ${_formatMoney(row.domestic)}',
+                                      ),
+                                      Text(
+                                        'Foreign: ${_formatMoney(row.foreign)}',
+                                      ),
                                     ],
                                   ),
                                 ),
