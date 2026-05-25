@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/oscars_app_drawer_widget.dart';
 
-enum _SortableColumn { name, worldwide, domestic }
+enum _SortableColumn { title, worldwide, domestic }
 
 class BoxOfficeListScreen extends StatefulWidget {
   const BoxOfficeListScreen({super.key});
@@ -166,7 +166,7 @@ class _BoxOfficeListScreenState extends State<BoxOfficeListScreen> {
     filtered.sort((a, b) {
       int comparison;
       switch (_sortColumn) {
-        case _SortableColumn.name:
+        case _SortableColumn.title:
           comparison = a.title.toLowerCase().compareTo(b.title.toLowerCase());
           break;
         case _SortableColumn.worldwide:
@@ -443,8 +443,8 @@ class _BoxOfficeListScreenState extends State<BoxOfficeListScreen> {
                                                 ),
                                               ),
                                               _buildSortableHeader(
-                                                'Name',
-                                                _SortableColumn.name,
+                                                'Title',
+                                                _SortableColumn.title,
                                                 titleWidth,
                                               ),
                                               _buildSortableHeader(

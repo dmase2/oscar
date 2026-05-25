@@ -1,28 +1,10 @@
+plugins {
+    id "com.android.library"
+    id "org.jetbrains.kotlin.android"
+}
+
 group = "io.objectbox.objectbox_flutter_libs"
 version = "1.0-SNAPSHOT"
-
-buildscript {
-    ext.kotlin_version = "1.8.22"
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath("com.android.tools.build:gradle:8.7.0")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
-    }
-}
-
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-
-apply plugin: "com.android.library"
-apply plugin: "kotlin-android"
 
 android {
     namespace = "io.objectbox.objectbox_flutter_libs"
@@ -30,12 +12,12 @@ android {
     compileSdk = 35
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11
+        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     sourceSets {
@@ -46,10 +28,11 @@ android {
         minSdk = 21 // ObjectBox Android requires Android 5.0 (API level 21)
     }
 
-    dependencies {
-        // ObjectBox Android library that includes an ObjectBox C library version compatible with
-        // the C API binding of the ObjectBox Dart package.
-        // https://central.sonatype.com/search?q=g:io.objectbox%20objectbox-android
-        implementation "io.objectbox:objectbox-android:5.4.2"
-    }
+}
+
+dependencies {
+    // ObjectBox Android library that includes an ObjectBox C library version compatible with
+    // the C API binding of the ObjectBox Dart package.
+    // https://central.sonatype.com/search?q=g:io.objectbox%20objectbox-android
+    implementation "io.objectbox:objectbox-android:5.4.2"
 }
