@@ -22,8 +22,32 @@ class _DataInfo {
   final String? csvDataUpdatedAt; // from assets/data/data_info.json
   final String? lastCeremony; // from assets/data/data_info.json
   final String? dbLoadedAt; // from SharedPreferences
+  final String? dbMojoUpdatedAt; // from SharedPreferences
 
-  const _DataInfo({this.csvDataUpdatedAt, this.lastCeremony, this.dbLoadedAt});
+  const _DataInfo({
+    this.csvDataUpdatedAt,
+    this.lastCeremony,
+    this.dbLoadedAt,
+    this.dbMojoUpdatedAt,
+  });
+}
+
+class _MojoSyncDialogProgress {
+  final int processed;
+  final int total;
+  final int updated;
+  final int failed;
+  final String currentTitle;
+  final bool isCancelling;
+
+  const _MojoSyncDialogProgress({
+    required this.processed,
+    required this.total,
+    required this.updated,
+    required this.failed,
+    required this.currentTitle,
+    required this.isCancelling,
+  });
 }
 
 Future<_DataInfo> _loadDataInfo() async {
@@ -38,10 +62,12 @@ Future<_DataInfo> _loadDataInfo() async {
   } catch (_) {}
 
   final dbLoaded = await BoxOfficeService.getDbLoadedAt();
+  final dbMojoUpdated = await BoxOfficeService.getDbMojoUpdatedAt();
   return _DataInfo(
     csvDataUpdatedAt: csvDate,
     lastCeremony: ceremony,
     dbLoadedAt: dbLoaded,
+    dbMojoUpdatedAt: dbMojoUpdated,
   );
 }
 
@@ -127,7 +153,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.read(refreshOscarDataProvider)();
 
     if (!context.mounted) return;
-    setState(() => _dataInfoFuture = _loadDataInfo());
+    setState(() {
+      _dataInfoFuture = _loadDataInfo();
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -208,7 +236,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.read(refreshOscarDataProvider)();
 
     if (!context.mounted) return;
-    setState(() => _dataInfoFuture = _loadDataInfo());
+    setState(() {
+      _dataInfoFuture = _loadDataInfo();
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -218,6 +248,321 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
         backgroundColor: Theme.of(context).colorScheme.inverseSurface,
+      ),
+    );
+  }
+
+  String _formatIsoLabel(String? raw) {
+    if (raw == null || raw.isEmpty) {
+      return '—';
+    }
+    try {
+      final dt = DateTime.parse(raw).toLocal();
+      return '${dt.year}-'
+          '${dt.month.toString().padLeft(2, '0')}-'
+          '${dt.day.toString().padLeft(2, '0')} '
+          '${dt.hour.toString().padLeft(2, '0')}:'
+          '${dt.minute.toString().padLeft(2, '0')}';
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  Future<void> _updateBoxOfficeMojoData(BuildContext context) async {
+    final yearsController = TextEditingController(text: '1');
+    final int? yearsBack = await showDialog<int>(
+      context: context,
+      builder: (ctx) {
+        String? validationText;
+        String selectedPreset = 'current';
+
+        void applyPreset(
+          String preset,
+          void Function(void Function()) setDialogState,
+        ) {
+          setDialogState(() {
+            selectedPreset = preset;
+            validationText = null;
+            if (preset == 'current') {
+              yearsController.text = '1';
+            } else if (preset == 'two') {
+              yearsController.text = '2';
+            } else if (preset == 'five') {
+              yearsController.text = '5';
+            }
+          });
+        }
+
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Update Box Office Mojo Data'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Enter how many years back to sync, including the current year.',
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Current year'),
+                      selected: selectedPreset == 'current',
+                      onSelected: (_) => applyPreset('current', setDialogState),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Last 2 years'),
+                      selected: selectedPreset == 'two',
+                      onSelected: (_) => applyPreset('two', setDialogState),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Last 5 years'),
+                      selected: selectedPreset == 'five',
+                      onSelected: (_) => applyPreset('five', setDialogState),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Custom'),
+                      selected: selectedPreset == 'custom',
+                      onSelected: (_) => applyPreset('custom', setDialogState),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: yearsController,
+                  keyboardType: TextInputType.number,
+                  onChanged: (value) {
+                    setDialogState(() {
+                      validationText = null;
+                      if (value == '1') {
+                        selectedPreset = 'current';
+                      } else if (value == '2') {
+                        selectedPreset = 'two';
+                      } else if (value == '5') {
+                        selectedPreset = 'five';
+                      } else {
+                        selectedPreset = 'custom';
+                      }
+                    });
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Years back',
+                    hintText: '1',
+                    errorText: validationText,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  final parsed = int.tryParse(yearsController.text.trim());
+                  if (parsed == null || parsed < 1) {
+                    setDialogState(() {
+                      validationText = 'Enter a whole number 1 or greater.';
+                    });
+                    return;
+                  }
+                  Navigator.of(ctx).pop(parsed);
+                },
+                child: const Text('Update'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    yearsController.dispose();
+
+    if (yearsBack == null) {
+      return;
+    }
+
+    final progressNotifier = ValueNotifier<_MojoSyncDialogProgress>(
+      const _MojoSyncDialogProgress(
+        processed: 0,
+        total: 0,
+        updated: 0,
+        failed: 0,
+        currentTitle: '',
+        isCancelling: false,
+      ),
+    );
+    var cancelRequested = false;
+    var progressNotifierDisposed = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => WillPopScope(
+        onWillPop: () async => false,
+        child: AlertDialog(
+          title: const Text('Syncing Box Office Mojo Data'),
+          content: ValueListenableBuilder<_MojoSyncDialogProgress>(
+            valueListenable: progressNotifier,
+            builder: (context, progress, _) {
+              final progressValue = progress.total > 0
+                  ? progress.processed / progress.total
+                  : null;
+              return SizedBox(
+                width: 340,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LinearProgressIndicator(value: progressValue),
+                    const SizedBox(height: 12),
+                    Text('Processed ${progress.processed} / ${progress.total}'),
+                    Text(
+                      'Updated: ${progress.updated}   Failed: ${progress.failed}',
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      progress.isCancelling
+                          ? 'Cancelling after current request...'
+                          : progress.currentTitle.isEmpty
+                          ? 'Starting...'
+                          : 'Current: ${progress.currentTitle}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          actions: [
+            ValueListenableBuilder<_MojoSyncDialogProgress>(
+              valueListenable: progressNotifier,
+              builder: (context, progress, _) {
+                return TextButton(
+                  onPressed: progress.isCancelling
+                      ? null
+                      : () {
+                          cancelRequested = true;
+                          final current = progressNotifier.value;
+                          progressNotifier.value = _MojoSyncDialogProgress(
+                            processed: current.processed,
+                            total: current.total,
+                            updated: current.updated,
+                            failed: current.failed,
+                            currentTitle: current.currentTitle,
+                            isCancelling: true,
+                          );
+                        },
+                  child: Text(
+                    progress.isCancelling ? 'Cancelling...' : 'Cancel',
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+
+    BoxOfficeMojoUpdateResult? result;
+    Object? syncError;
+    try {
+      result = await BoxOfficeService.instance.updateBoxOfficeDataFromMojo(
+        yearsBack: yearsBack,
+        shouldCancel: () => cancelRequested,
+        onProgress: (progress) {
+          if (progressNotifierDisposed) {
+            return;
+          }
+          final current = progressNotifier.value;
+          progressNotifier.value = _MojoSyncDialogProgress(
+            processed: progress.processed,
+            total: progress.total,
+            updated: progress.updated,
+            failed: progress.failed,
+            currentTitle: progress.currentTitle,
+            isCancelling: current.isCancelling,
+          );
+        },
+      );
+    } catch (e) {
+      syncError = e;
+    } finally {
+      progressNotifierDisposed = true;
+      progressNotifier.dispose();
+      if (context.mounted) {
+        Navigator.of(context).pop();
+      }
+    }
+
+    if (!context.mounted) {
+      return;
+    }
+
+    setState(() {
+      _dataInfoFuture = _loadDataInfo();
+    });
+
+    if (result != null) {
+      if (result.abortReason != null && result.abortReason!.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.abortReason!,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onInverseSurface,
+              ),
+            ),
+            backgroundColor: Theme.of(context).colorScheme.inverseSurface,
+          ),
+        );
+        return;
+      }
+
+      if (result.processed == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'No matching records found in the local database for the selected year range. Try a larger range or reload database from CSV.',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onInverseSurface,
+              ),
+            ),
+            backgroundColor: Theme.of(context).colorScheme.inverseSurface,
+          ),
+        );
+        return;
+      }
+
+      final summary = result.cancelled
+          ? 'BoxOffice Mojo sync cancelled: processed ${result.processed}, updated ${result.updated}, failed ${result.failed}, retries ${result.retries}, audited ${result.auditedFailures} failures.'
+          : 'BoxOffice Mojo sync complete: processed ${result.processed}, updated ${result.updated}, failed ${result.failed}, retries ${result.retries}, audited ${result.auditedFailures} failures.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            summary,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onInverseSurface,
+            ),
+          ),
+          backgroundColor: Theme.of(context).colorScheme.inverseSurface,
+        ),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'BoxOffice Mojo sync failed: $syncError',
+          style: TextStyle(color: Theme.of(context).colorScheme.onError),
+        ),
+        backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
   }
@@ -323,6 +668,59 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _showMojoAuditLog(BuildContext context) async {
+    try {
+      final rawAudit = await BoxOfficeService.getLastMojoFailureAuditJson();
+      if (!context.mounted) return;
+
+      if (rawAudit == null || rawAudit.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No BoxOffice Mojo audit log found.')),
+        );
+        return;
+      }
+
+      String formattedAudit = rawAudit;
+      try {
+        final decoded = jsonDecode(rawAudit);
+        const encoder = JsonEncoder.withIndent('  ');
+        formattedAudit = encoder.convert(decoded);
+      } catch (_) {}
+
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('BoxOffice Mojo Audit Log'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: MediaQuery.of(ctx).size.height * 0.6,
+            child: SingleChildScrollView(
+              child: SelectableText(
+                formattedAudit,
+                style: Theme.of(
+                  ctx,
+                ).textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to load BoxOffice Mojo audit log.'),
+        ),
+      );
+    }
+  }
+
   /// Print box office entries in chunks of 50 to the console
   Future<void> _printBoxOfficeEntries(
     BuildContext context,
@@ -420,6 +818,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             OscarSpacing.space4,
             OscarButton(
+              text: 'Update BoxOffice Mojo Data',
+              onPressed: () => _updateBoxOfficeMojoData(context),
+              variant: OscarButtonVariant.primary,
+              isFullWidth: true,
+            ),
+            OscarSpacing.space4,
+            OscarButton(
+              text: 'Show BoxOffice Mojo Audit Log',
+              onPressed: () => _showMojoAuditLog(context),
+              variant: OscarButtonVariant.secondary,
+              isFullWidth: true,
+            ),
+            OscarSpacing.space4,
+            OscarButton(
               text: 'Print ObjectBox Database',
               onPressed: () {
                 final dbService = ref.read(databaseServiceProvider);
@@ -468,18 +880,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 }
                 String dbLabel = '—';
                 if (info?.dbLoadedAt != null) {
-                  try {
-                    final dt = DateTime.parse(info!.dbLoadedAt!).toLocal();
-                    dbLabel =
-                        '${dt.year}-'
-                        '${dt.month.toString().padLeft(2, '0')}-'
-                        '${dt.day.toString().padLeft(2, '0')} '
-                        '${dt.hour.toString().padLeft(2, '0')}:'
-                        '${dt.minute.toString().padLeft(2, '0')}';
-                  } catch (_) {
-                    dbLabel = info!.dbLoadedAt!;
-                  }
+                  dbLabel = _formatIsoLabel(info!.dbLoadedAt);
                 }
+                final mojoLabel = _formatIsoLabel(info?.dbMojoUpdatedAt);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -491,6 +894,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     _DataInfoRow(label: 'CSV data as of', value: csvLabel),
                     const SizedBox(height: 4),
                     _DataInfoRow(label: 'Database loaded', value: dbLabel),
+                    const SizedBox(height: 4),
+                    _DataInfoRow(
+                      label: 'BoxOffice Mojo sync',
+                      value: mojoLabel,
+                    ),
                   ],
                 );
               },
