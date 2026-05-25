@@ -82,7 +82,9 @@ class BoxOfficeMojoScraper {
     String? international;
     String? worldwide;
 
-    for (final div in document.querySelectorAll('div.a-section.a-spacing-none')) {
+    for (final div in document.querySelectorAll(
+      'div.a-section.a-spacing-none',
+    )) {
       final text = div.text.replaceAll(RegExp(r'\s+'), ' ').trim();
 
       if (text.startsWith('Domestic (')) {
@@ -102,7 +104,9 @@ class BoxOfficeMojoScraper {
       };
     }
 
-    for (final div in document.querySelectorAll('div.a-section.a-spacing-none')) {
+    for (final div in document.querySelectorAll(
+      'div.a-section.a-spacing-none',
+    )) {
       final text = div.text.replaceAll(RegExp(r'\s+'), ' ').trim();
       if (!text.contains('Grosses Domestic') || !text.contains('Worldwide')) {
         continue;
@@ -335,9 +339,7 @@ class BoxOfficeMojoScraper {
         final international = _moneyTokenToValue(
           cells[internationalIndex].text.trim(),
         );
-        final worldwide = _moneyTokenToValue(
-          cells[worldwideIndex].text.trim(),
-        );
+        final worldwide = _moneyTokenToValue(cells[worldwideIndex].text.trim());
         if (worldwide.contains(r'$')) {
           final normalized = _normalizeGrosses(
             domestic: domestic,
