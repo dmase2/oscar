@@ -4,10 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
 ### Added
 - Oscar Quiz, built on the shared `quiz_core` package: questions on who won, for which
   film and at which ceremony, with hints, an optional timer, a daily five, and mastery
   kept for every award. Answers and results are saved in ObjectBox
+- Box Office List screen: browse and sort films by year or decade
+- Settings can update box office figures from Box Office Mojo for a chosen number of
+  years
 
 ### Changed
 - Upgraded ObjectBox from 5.3.2 to 6.0.0-rc.2 and switched `objectbox_flutter_libs`
@@ -15,6 +20,8 @@ All notable changes to this project will be documented in this file.
 - Raised the macOS deployment target from 11.0 to 12.0, as ObjectBox 6 requires
 - Android builds now use Gradle 9.5.0 and Android Gradle Plugin 9.1.1, as Flutter 3.50
   requires
+- Refreshed the bundled box office data (as of 2026-05-23)
+- Migrated iOS and macOS from CocoaPods to Swift Package Manager
 
 ### Fixed
 - Unreadable option chips in the light theme in the Box Office Mojo update dialog
