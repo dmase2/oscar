@@ -8,7 +8,6 @@
 
 import 'dart:typed_data';
 
-import 'package:flat_buffers/flat_buffers.dart' as fb;
 import 'package:objectbox/internal.dart'
     as obx_int; // generated code can access "internal" functionality
 import 'package:objectbox/objectbox.dart' as obx;
@@ -304,11 +303,8 @@ final _entities = <obx_int.ModelEntity>[
 ///
 /// Note: for desktop apps it is recommended to specify a unique [directory].
 ///
-/// See [obx.Store.new] for an explanation of all parameters.
-///
-/// For Flutter apps, also calls `loadObjectBoxLibraryAndroidCompat()` from
-/// the ObjectBox Flutter library to fix loading the native ObjectBox library
-/// on Android 6 and older.
+/// Use [obx.Store.new] directly to use all its options. See its
+/// documentation for an explanation of all parameters.
 Future<obx.Store> openStore({
   String? directory,
   int? maxDBSizeInKB,
@@ -318,7 +314,6 @@ Future<obx.Store> openStore({
   bool queriesCaseSensitiveDefault = true,
   String? macosApplicationGroup,
 }) async {
-  await loadObjectBoxLibraryAndroidCompat();
   return obx.Store(
     getObjectBoxModel(),
     directory: directory ?? (await defaultStoreDirectory()).path,
@@ -386,7 +381,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (OscarWinner object, int id) {
         object.id = id;
       },
-      objectToFB: (OscarWinner object, fb.Builder fbb) {
+      objectToFB: (OscarWinner object, obx_int.Builder fbb) {
         final categoryOffset = fbb.writeString(object.category);
         final canonCategoryOffset = fbb.writeString(object.canonCategory);
         final nameOffset = fbb.writeString(object.name);
@@ -425,74 +420,71 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final yearFilmParam = const fb.Int64Reader().vTableGet(
+        final yearFilmParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           20,
           0,
         );
-        final yearCeremonyParam = const fb.Int64Reader().vTableGet(
+        final yearCeremonyParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           22,
           0,
         );
-        final ceremonyParam = const fb.Int64Reader().vTableGet(
+        final ceremonyParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           24,
           0,
         );
-        final categoryParam = const fb.StringReader(
+        final categoryParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 10, '');
-        final canonCategoryParam = const fb.StringReader(
+        final canonCategoryParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 26, '');
-        final nameParam = const fb.StringReader(
+        final nameParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 28, '');
-        final filmParam = const fb.StringReader(
+        final filmParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 30, '');
-        final filmIdParam = const fb.StringReader(
+        final filmIdParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 42, '');
-        final nomineeParam = const fb.StringReader(
+        final nomineeParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 44, '');
-        final nomineeIdParam = const fb.StringReader(
+        final nomineeIdParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 46, '');
-        final winnerParam = const fb.BoolReader().vTableGet(
+        final winnerParam = const obx_int.BoolReader().vTableGet(
           buffer,
           rootOffset,
           12,
           false,
         );
-        final detailParam = const fb.StringReader(
+        final detailParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 48, '');
-        final noteParam = const fb.StringReader(
+        final noteParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 50, '');
-        final citationParam = const fb.StringReader(
+        final citationParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 52, '');
-        final domesticBoxOfficeParam = const fb.Float64Reader()
+        final domesticBoxOfficeParam = const obx_int.Float64Reader()
             .vTableGetNullable(buffer, rootOffset, 32);
-        final foreignBoxOfficeParam = const fb.Float64Reader()
+        final foreignBoxOfficeParam = const obx_int.Float64Reader()
             .vTableGetNullable(buffer, rootOffset, 34);
-        final totalBoxOfficeParam = const fb.Float64Reader().vTableGetNullable(
-          buffer,
-          rootOffset,
-          36,
-        );
-        final rottenTomatoesScoreParam = const fb.Int64Reader()
+        final totalBoxOfficeParam = const obx_int.Float64Reader()
+            .vTableGetNullable(buffer, rootOffset, 36);
+        final rottenTomatoesScoreParam = const obx_int.Int64Reader()
             .vTableGetNullable(buffer, rootOffset, 38);
-        final classNameParam = const fb.StringReader(
+        final classNameParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 54);
         final object = OscarWinner(
@@ -515,7 +507,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           totalBoxOffice: totalBoxOfficeParam,
           rottenTomatoesScore: rottenTomatoesScoreParam,
           className: classNameParam,
-        )..id = const fb.Int64Reader().vTableGet(buffer, rootOffset, 4, 0);
+        )..id = const obx_int.Int64Reader().vTableGet(buffer, rootOffset, 4, 0);
 
         return object;
       },
@@ -528,7 +520,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (PosterCacheEntry object, int id) {
         object.id = id;
       },
-      objectToFB: (PosterCacheEntry object, fb.Builder fbb) {
+      objectToFB: (PosterCacheEntry object, obx_int.Builder fbb) {
         final cacheKeyOffset = fbb.writeString(object.cacheKey);
         final posterUrlOffset = object.posterUrl == null
             ? null
@@ -542,22 +534,22 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final cacheKeyParam = const fb.StringReader(
+        final cacheKeyParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 6, '');
-        final posterUrlParam = const fb.StringReader(
+        final posterUrlParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 8);
         final updatedAtParam = DateTime.fromMillisecondsSinceEpoch(
-          const fb.Int64Reader().vTableGet(buffer, rootOffset, 10, 0),
+          const obx_int.Int64Reader().vTableGet(buffer, rootOffset, 10, 0),
         );
         final object = PosterCacheEntry(
           cacheKey: cacheKeyParam,
           posterUrl: posterUrlParam,
           updatedAt: updatedAtParam,
-        )..id = const fb.Int64Reader().vTableGet(buffer, rootOffset, 4, 0);
+        )..id = const obx_int.Int64Reader().vTableGet(buffer, rootOffset, 4, 0);
 
         return object;
       },
@@ -570,7 +562,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (Nominee object, int id) {
         object.id = id;
       },
-      objectToFB: (Nominee object, fb.Builder fbb) {
+      objectToFB: (Nominee object, obx_int.Builder fbb) {
         final nameOffset = fbb.writeString(object.name);
         final nomineeIdOffset = fbb.writeString(object.nomineeId);
         final filmIdsStringOffset = fbb.writeString(object.filmIdsString);
@@ -597,26 +589,26 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final createdAtValue = const fb.Int64Reader().vTableGetNullable(
+        final createdAtValue = const obx_int.Int64Reader().vTableGetNullable(
           buffer,
           rootOffset,
           14,
         );
-        final updatedAtValue = const fb.Int64Reader().vTableGetNullable(
+        final updatedAtValue = const obx_int.Int64Reader().vTableGetNullable(
           buffer,
           rootOffset,
           16,
         );
-        final nameParam = const fb.StringReader(
+        final nameParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 6, '');
-        final nomineeIdParam = const fb.StringReader(
+        final nomineeIdParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 8, '');
-        final filmIdsParam = const fb.ListReader<String>(
-          fb.StringReader(asciiOptimization: true),
+        final filmIdsParam = const obx_int.ListReader<String>(
+          obx_int.StringReader(asciiOptimization: true),
           lazy: false,
         ).vTableGet(buffer, rootOffset, 12, []);
         final createdAtParam = createdAtValue == null
@@ -625,10 +617,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final updatedAtParam = updatedAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(updatedAtValue);
-        final createdByParam = const fb.StringReader(
+        final createdByParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 18);
-        final updatedByParam = const fb.StringReader(
+        final updatedByParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 20);
         final object =
@@ -641,8 +633,13 @@ obx_int.ModelDefinition getObjectBoxModel() {
                 createdBy: createdByParam,
                 updatedBy: updatedByParam,
               )
-              ..id = const fb.Int64Reader().vTableGet(buffer, rootOffset, 4, 0)
-              ..filmIdsString = const fb.StringReader(
+              ..id = const obx_int.Int64Reader().vTableGet(
+                buffer,
+                rootOffset,
+                4,
+                0,
+              )
+              ..filmIdsString = const obx_int.StringReader(
                 asciiOptimization: true,
               ).vTableGet(buffer, rootOffset, 10, '');
 
@@ -657,7 +654,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (BoxOfficeEntry object, int id) {
         object.id = id;
       },
-      objectToFB: (BoxOfficeEntry object, fb.Builder fbb) {
+      objectToFB: (BoxOfficeEntry object, obx_int.Builder fbb) {
         final titleOffset = fbb.writeString(object.title);
         final urlOffset = fbb.writeString(object.url);
         fbb.startTable(8);
@@ -671,36 +668,36 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final idParam = const fb.Int64Reader().vTableGet(
+        final idParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           4,
           0,
         );
-        final titleParam = const fb.StringReader(
+        final titleParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 6, '');
-        final domesticParam = const fb.Int64Reader().vTableGet(
+        final domesticParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           8,
           0,
         );
-        final internationalParam = const fb.Int64Reader().vTableGet(
+        final internationalParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           14,
           0,
         );
-        final worldwideParam = const fb.Int64Reader().vTableGet(
+        final worldwideParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           16,
           0,
         );
-        final urlParam = const fb.StringReader(
+        final urlParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 12, '');
         final object = BoxOfficeEntry(

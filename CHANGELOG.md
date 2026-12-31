@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- Oscar Quiz: multiple-choice questions generated from the nominee database, with
+  topic and decade filters, an answer review, and a saved best score per selection
+
+### Changed
+- Upgraded ObjectBox from 5.3.2 to 6.0.0-rc.2 and switched `objectbox_flutter_libs`
+  from the vendored copy in `third_party/` back to the published package
+- Raised the macOS deployment target from 11.0 to 12.0, as ObjectBox 6 requires
+- Android builds now use Gradle 9.5.0 and Android Gradle Plugin 9.1.1, as Flutter 3.50
+  requires
+
+### Fixed
+- Unreadable option chips in the light theme in the Box Office Mojo update dialog
+
 ## [1.3.1] - 2026-03-20
 
 ### Changed
