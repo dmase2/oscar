@@ -15,6 +15,7 @@ import '../models/oscar_winner.dart';
 import '../providers/oscar_providers.dart';
 import '../providers/shade_opacity_provider.dart';
 import '../services/box_office_service.dart';
+import '../widgets/option_chip.dart';
 import '../widgets/oscars_app_drawer_widget.dart';
 
 /// Holds the two data-freshness dates shown in Settings.
@@ -308,25 +309,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    ChoiceChip(
-                      label: const Text('Current year'),
+                    OptionChip(
+                      label: 'Current year',
                       selected: selectedPreset == 'current',
-                      onSelected: (_) => applyPreset('current', setDialogState),
+                      onSelected: () => applyPreset('current', setDialogState),
                     ),
-                    ChoiceChip(
-                      label: const Text('Last 2 years'),
+                    OptionChip(
+                      label: 'Last 2 years',
                       selected: selectedPreset == 'two',
-                      onSelected: (_) => applyPreset('two', setDialogState),
+                      onSelected: () => applyPreset('two', setDialogState),
                     ),
-                    ChoiceChip(
-                      label: const Text('Last 5 years'),
+                    OptionChip(
+                      label: 'Last 5 years',
                       selected: selectedPreset == 'five',
-                      onSelected: (_) => applyPreset('five', setDialogState),
+                      onSelected: () => applyPreset('five', setDialogState),
                     ),
-                    ChoiceChip(
-                      label: const Text('Custom'),
+                    OptionChip(
+                      label: 'Custom',
                       selected: selectedPreset == 'custom',
-                      onSelected: (_) => applyPreset('custom', setDialogState),
+                      onSelected: () => applyPreset('custom', setDialogState),
                     ),
                   ],
                 ),

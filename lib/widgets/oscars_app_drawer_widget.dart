@@ -55,6 +55,15 @@ class OscarsAppDrawer extends StatelessWidget {
                   },
                 ),
                 ListTile(
+                  title: const Text('Oscar Quiz'),
+                  leading: const Icon(Icons.quiz),
+                  selected: selected == 'quiz',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushReplacementNamed(context, '/quiz');
+                  },
+                ),
+                ListTile(
                   title: const Text('Statistics'),
                   leading: const Icon(Icons.bar_chart),
                   selected: selected == 'statistics',

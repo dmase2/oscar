@@ -7,6 +7,7 @@ import 'screens/actor_revenue_screen.dart';
 import 'screens/boxoffice_list_screen.dart';
 import 'screens/nominee_lookup_screen.dart';
 import 'screens/oscars_home_screen.dart';
+import 'screens/quiz_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/statistics_screen.dart';
 import 'services/box_office_service.dart';
@@ -43,6 +44,7 @@ class MainApp extends StatelessWidget {
         '/actor_revenue': (context) => const ActorRevenueScreen(),
         '/boxoffice_list': (context) => const BoxOfficeListScreen(),
         '/nominee_lookup': (context) => const NomineeLookupScreen(),
+        '/quiz': (context) => const QuizScreen(),
         '/design_system': (context) => const DesignSystemExample(),
       },
     );
