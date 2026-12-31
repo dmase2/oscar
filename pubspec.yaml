@@ -24,6 +24,13 @@ dependencies:
   package_info_plus: ^10.1.0
   url_launcher: ^6.3.2
   intl: ^0.20.2
+  # Quiz sessions, mastery, the daily five and the answer log, shared with
+  # Presidential, Billboard and others. A private repo: builds need access.
+  quiz_core:
+    git:
+      url: https://github.com/dmase2/quiz_core.git
+      ref: v0.2.0
+  riverpod_annotation: ^4.0.8
 
 dev_dependencies:
   flutter_test:
@@ -32,6 +39,7 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   build_runner: ^2.7.1
   objectbox_generator: 6.0.0-rc.2
+  riverpod_generator: ^4.0.10
 
 dependency_overrides:
   source_gen: ^4.0.2

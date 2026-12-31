@@ -5,8 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
-- Oscar Quiz: multiple-choice questions generated from the nominee database, with
-  topic and decade filters, an answer review, and a saved best score per selection
+- Oscar Quiz, built on the shared `quiz_core` package: questions on who won, for which
+  film and at which ceremony, with hints, an optional timer, a daily five, and mastery
+  kept for every award. Answers and results are saved in ObjectBox
 
 ### Changed
 - Upgraded ObjectBox from 5.3.2 to 6.0.0-rc.2 and switched `objectbox_flutter_libs`

@@ -2,7 +2,7 @@ import '../models/box_office_entry.dart';
 import '../models/nominee.dart';
 import '../models/oscar_winner.dart';
 import '../models/poster_cache_entry.dart';
-import '../objectbox.dart';
+import '../objectbox_store.dart';
 import '../objectbox.g.dart';
 
 class DatabaseService {

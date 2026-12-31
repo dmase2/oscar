@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oscars/design_system/design_system.dart';
@@ -6,51 +10,108 @@ import 'package:oscars/models/oscar_winner.dart';
 import 'package:oscars/models/quiz.dart';
 import 'package:oscars/providers/oscar_providers.dart';
 import 'package:oscars/providers/quiz_providers.dart';
+import 'package:oscars/repositories/quiz_progress_store.dart';
 import 'package:oscars/screens/quiz_screen.dart';
-import 'package:oscars/services/quiz_generator.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:quiz_core/quiz_core.dart';
 
-class _FakeGenerator extends QuizGenerator {
-  _FakeGenerator(this.length);
+class _FakeStore implements QuizProgressStore {
+  _FakeStore({this.failing = false});
 
-  final int length;
+  final bool failing;
+  final log = <AnswerEvent>[];
+  final runs = <QuizRun>[];
+  final _byId = <String, SubjectMastery>{};
+  final _changes = StreamController<void>.broadcast();
 
   @override
-  List<QuizQuestion> generate(
-    List<OscarWinner> records, {
-    QuizTopic topic = QuizTopic.mixed,
-    int? decade,
-    int count = 10,
-  }) => [
-    for (var i = 0; i < length; i++)
-      QuizQuestion(
-        categoryLabel: 'Best Picture',
-        prompt: 'Prompt $i',
-        options: const ['Right', 'Wrong A', 'Wrong B', 'Wrong C'],
-        correctIndex: 0,
-        explanation: 'Right won.',
-      ),
-  ];
+  Stream<MasteryBook> watchMastery() async* {
+    yield MasteryBook(_byId.values);
+    yield* _changes.stream.map((_) => MasteryBook(_byId.values));
+  }
+
+  @override
+  Stream<List<QuizRun>> watchRuns() async* {
+    yield [...runs];
+    yield* _changes.stream.map((_) => [...runs]);
+  }
+
+  @override
+  Future<void> recordAnswer(AnswerEvent event) async {
+    if (failing) throw StateError('disk full');
+    log.add(event);
+    final id = event.subjectId;
+    _byId[id] = (_byId[id] ?? SubjectMastery(subjectId: id)).after(
+      event.outcome,
+      event.at,
+    );
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> recordRun(QuizRun run) async {
+    runs.add(run);
+    _changes.add(null);
+  }
 }
 
-void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+/// Twelve Best Actor contests from 1990, five nominees each.
+final _records = [
+  for (var i = 0; i < 12; i++)
+    for (final letter in ['A', 'B', 'C', 'D', 'E'])
+      OscarWinner(
+        yearFilm: 1990 + i,
+        yearCeremony: 1991 + i,
+        ceremony: 63 + i,
+        category: 'ACTOR IN A LEADING ROLE',
+        canonCategory: 'ACTOR IN A LEADING ROLE',
+        name: 'Actor $letter$i',
+        film: 'Film $letter$i',
+        filmId: 'tt$letter$i',
+        nominee: 'Actor $letter$i',
+        nomineeId: 'nm$letter$i',
+        winner: letter == 'A',
+        detail: '',
+        note: '',
+        citation: '',
+      ),
+];
 
-  Future<ProviderContainer> pumpQuiz(
-    WidgetTester tester, {
-    int questions = kQuizLength,
+void main() {
+  late ProviderContainer container;
+
+  OscarQuiz session() => container.read(quizControllerProvider)!;
+
+  Future<void> open(
+    WidgetTester tester,
+    _FakeStore store, {
+    List<OscarWinner>? records,
     ThemeData? theme,
   }) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
     // A small phone, so that overflow fails the test.
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
+    tester.view
+      ..physicalSize = const Size(320, 568)
+      ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    container = ProviderContainer(
+      overrides: [
+        oscarDataProvider.overrideWith((ref) async => records ?? _records),
+        quizStoreProvider.overrideWithValue(store),
+        quizRandomProvider.overrideWithValue(Random(1)),
+        quizClockProvider.overrideWithValue(() => DateTime(2026, 12, 31, 9)),
+      ],
+    );
+    addTearDown(container.dispose);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          oscarDataProvider.overrideWith((ref) async => <OscarWinner>[]),
-          quizGeneratorProvider.overrideWithValue(_FakeGenerator(questions)),
-        ],
+      UncontrolledProviderScope(
+        container: container,
         child: MaterialApp(
           theme: theme ?? OscarTheme.lightTheme,
           home: const QuizScreen(),
@@ -58,83 +119,132 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(QuizScreen)));
   }
 
-  Future<void> tap(WidgetTester tester, String text) async {
-    await tester.ensureVisible(find.text(text));
+  Future<void> tapKey(WidgetTester tester, String key) async {
+    final finder = find.byKey(ValueKey(key));
+    // Lists build only what is near the screen.
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(text));
+    await tester.tap(finder);
     await tester.pumpAndSettle();
   }
 
-  testWidgets('plays through to results and saves the best score', (
+  Future<void> answer(WidgetTester tester, {required bool right}) async {
+    final q = session().current;
+    final option = q.options.firstWhere((o) => q.isCorrect(o.id) == right);
+    await tapKey(tester, 'option_${option.id}');
+  }
+
+  testWidgets('the daily five plays through, and saves as it goes', (
     tester,
   ) async {
-    await pumpQuiz(tester);
-    await tap(tester, 'Start quiz');
+    final store = _FakeStore();
+    await open(tester, store);
+    await tapKey(tester, 'daily_start');
+    expect(find.text('Daily five: Question 1 of 5'), findsOneWidget);
 
-    for (var i = 0; i < kQuizLength; i++) {
-      expect(find.text('Question ${i + 1} of $kQuizLength'), findsOneWidget);
-      await tap(tester, i == 0 ? 'Wrong A' : 'Right');
-      expect(
-        find.text('${i == 0 ? 'Not quite.' : 'Correct!'} Right won.'),
-        findsOneWidget,
-      );
-      await tap(tester, i == kQuizLength - 1 ? 'See results' : 'Next question');
+    await answer(tester, right: false);
+    expect(find.text('Not quite'), findsOneWidget);
+    expect(store.log.single.deck, 'oscars');
+    final missed = session().current.subjectId;
+    await tapKey(tester, 'quiz_next');
+    for (var i = 1; i < 5; i++) {
+      await answer(tester, right: true);
+      expect(find.text('Correct'), findsOneWidget);
+      await tapKey(tester, 'quiz_next');
     }
 
-    expect(find.text('You scored 9 / 10'), findsOneWidget);
-    expect(find.text('New best score!'), findsOneWidget);
-    expect(
-      find.text('Your answer: Wrong A\nCorrect answer: Right'),
-      findsOneWidget,
+    expect(find.text('4 of 5 correct'), findsOneWidget);
+    expect(store.log, hasLength(5));
+    expect(store.runs.single.daily, isTrue);
+    await tester.scrollUntilVisible(
+      find.byKey(ValueKey('review_$missed')),
+      100,
+      scrollable: find.byType(Scrollable).first,
     );
 
-    await tap(tester, 'Change topic');
-    expect(find.text('Best score: 9 / 10'), findsOneWidget);
+    await tapKey(tester, 'results_done');
+    expect(find.text('Daily five: done for today'), findsOneWidget);
   });
 
-  testWidgets('only the first answer counts', (tester) async {
-    final container = await pumpQuiz(tester, theme: OscarTheme.darkTheme);
-    await tap(tester, 'Start quiz');
-    await tap(tester, 'Wrong A');
-    await tap(tester, 'Right');
-    container.read(quizProvider.notifier).answer(0);
+  testWidgets('a chosen quiz uses its setup, and misses can be practiced', (
+    tester,
+  ) async {
+    await open(tester, _FakeStore(), theme: OscarTheme.darkTheme);
+    await tapKey(tester, 'mode_film');
+    await tapKey(tester, 'setup_length_5');
+    await tapKey(tester, 'setup_start');
+    expect(session().questions, hasLength(5));
+    expect(session().questions.map((q) => q.skill).toSet(), {'film'});
+
+    await answer(tester, right: false);
+    final missed = session().current.subjectId;
+    await tapKey(tester, 'quiz_end');
+    expect(find.text('Ended after 1 of 5 questions.'), findsOneWidget);
+
+    await tapKey(tester, 'results_practice');
+    expect(session().questions.single.subjectId, missed);
+  });
+
+  testWidgets('a hinted answer is right but does not raise mastery', (
+    tester,
+  ) async {
+    final store = _FakeStore();
+    await open(tester, store);
+    await tapKey(tester, 'daily_start');
+    await tapKey(tester, 'quiz_hint');
+    expect(find.byKey(const ValueKey('quiz_hint_text')), findsOneWidget);
+    await answer(tester, right: true);
+    expect(find.text('Correct, with a hint'), findsOneWidget);
+    expect(store.log.single.outcome, AnswerOutcome.hinted);
+  });
+
+  testWidgets('a double tap answers once', (tester) async {
+    final store = _FakeStore();
+    await open(tester, store);
+    await tapKey(tester, 'daily_start');
+    final options = session().current.options;
+    final controller = container.read(quizControllerProvider.notifier);
+    await Future.wait([
+      controller.answer(options[0].id),
+      controller.answer(options[1].id),
+    ]);
     await tester.pumpAndSettle();
-
-    expect(container.read(quizProvider).answers, [1]);
-    expect(find.text('Score: 0'), findsOneWidget);
+    expect(store.log, hasLength(1));
+    expect(session().currentAnswer!.chosenId, options[0].id);
   });
 
-  testWidgets('a short quiz does not set a best score', (tester) async {
-    await pumpQuiz(tester, questions: 1);
-    await tap(tester, 'Start quiz');
-    await tap(tester, 'Right');
-    await tap(tester, 'See results');
+  testWidgets('a timed question runs out', (tester) async {
+    await open(tester, _FakeStore());
+    container
+        .read(quizControllerProvider.notifier)
+        .start(const QuizSetup(timed: true));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 19));
+    expect(session().currentAnswer, isNull);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Out of time'), findsOneWidget);
+  });
 
-    expect(find.text('You scored 1 / 1'), findsOneWidget);
-    expect(find.text('New best score!'), findsNothing);
+  testWidgets('says when progress could not be saved', (tester) async {
+    await open(tester, _FakeStore(failing: true));
+    await tapKey(tester, 'daily_start');
+    await answer(tester, right: true);
+    await tapKey(tester, 'quiz_end');
+    expect(find.byKey(const ValueKey('results_save_failed')), findsOneWidget);
   });
 
   testWidgets('explains when there is no data', (tester) async {
-    await pumpQuiz(tester, questions: 0);
-    await tap(tester, 'Start quiz');
+    await open(tester, _FakeStore(), records: []);
     expect(find.textContaining('No Oscar data is loaded'), findsOneWidget);
-  });
-
-  testWidgets('ending a quiz asks for confirmation', (tester) async {
-    await pumpQuiz(tester);
-    await tap(tester, 'Start quiz');
-
-    await tester.tap(find.byTooltip('End quiz'));
-    await tester.pumpAndSettle();
-    await tap(tester, 'Keep playing');
-    expect(find.text('Question 1 of 10'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('End quiz'));
-    await tester.pumpAndSettle();
-    await tap(tester, 'End quiz');
-    expect(find.text('Start quiz'), findsOneWidget);
   });
 }

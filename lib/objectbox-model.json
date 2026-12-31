@@ -233,10 +233,138 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "6:3310282632204855626",
+      "lastPropertyId": "7:4921189932814271851",
+      "name": "QuizAnswerEntity",
+      "properties": [
+        {
+          "id": "1:1758421363351126004",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:463319144885510015",
+          "name": "answerId",
+          "indexId": "1:6551294064283231105",
+          "type": 9,
+          "flags": 34848
+        },
+        {
+          "id": "3:5673228769028038021",
+          "name": "deck",
+          "type": 9
+        },
+        {
+          "id": "4:1252389353436204663",
+          "name": "contestId",
+          "type": 9
+        },
+        {
+          "id": "5:5192634926622051166",
+          "name": "mode",
+          "type": 9
+        },
+        {
+          "id": "6:4029211143660393928",
+          "name": "outcome",
+          "type": 9
+        },
+        {
+          "id": "7:4921189932814271851",
+          "name": "answeredAt",
+          "type": 10
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "7:7582439066165681972",
+      "lastPropertyId": "6:3464609719955431602",
+      "name": "QuizMasteryEntity",
+      "properties": [
+        {
+          "id": "1:5623895205540205303",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:5594907882149581696",
+          "name": "contestId",
+          "indexId": "2:6260422607718973800",
+          "type": 9,
+          "flags": 34848
+        },
+        {
+          "id": "3:2456150928184431114",
+          "name": "box",
+          "type": 6
+        },
+        {
+          "id": "4:7376053079640164436",
+          "name": "attempts",
+          "type": 6
+        },
+        {
+          "id": "5:1985235572027965437",
+          "name": "correct",
+          "type": 6
+        },
+        {
+          "id": "6:3464609719955431602",
+          "name": "lastSeenAt",
+          "type": 10
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "8:8706715148572959607",
+      "lastPropertyId": "6:2435639127336292894",
+      "name": "QuizRunEntity",
+      "properties": [
+        {
+          "id": "1:1486951890813997310",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:2992846815441304253",
+          "name": "finishedAt",
+          "indexId": "3:8994548477133940273",
+          "type": 10,
+          "flags": 8
+        },
+        {
+          "id": "3:431688524911848388",
+          "name": "mode",
+          "type": 9
+        },
+        {
+          "id": "4:4613024009313156498",
+          "name": "correct",
+          "type": 6
+        },
+        {
+          "id": "5:420618320678345182",
+          "name": "total",
+          "type": 6
+        },
+        {
+          "id": "6:2435639127336292894",
+          "name": "daily",
+          "type": 1
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "5:4857293011570521696",
-  "lastIndexId": "0:0",
+  "lastEntityId": "8:8706715148572959607",
+  "lastIndexId": "3:8994548477133940273",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

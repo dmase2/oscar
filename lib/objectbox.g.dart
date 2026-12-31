@@ -17,6 +17,7 @@ import 'models/box_office_entry.dart';
 import 'models/nominee.dart';
 import 'models/oscar_winner.dart';
 import 'models/poster_cache_entry.dart';
+import 'models/quiz_entities.dart';
 
 export 'package:objectbox/objectbox.dart'; // so that callers only have to import this file
 
@@ -295,6 +296,153 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(6, 3310282632204855626),
+    name: 'QuizAnswerEntity',
+    lastPropertyId: const obx_int.IdUid(7, 4921189932814271851),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 1758421363351126004),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 463319144885510015),
+        name: 'answerId',
+        type: 9,
+        flags: 34848,
+        indexId: const obx_int.IdUid(1, 6551294064283231105),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 5673228769028038021),
+        name: 'deck',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 1252389353436204663),
+        name: 'contestId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 5192634926622051166),
+        name: 'mode',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 4029211143660393928),
+        name: 'outcome',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 4921189932814271851),
+        name: 'answeredAt',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(7, 7582439066165681972),
+    name: 'QuizMasteryEntity',
+    lastPropertyId: const obx_int.IdUid(6, 3464609719955431602),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 5623895205540205303),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 5594907882149581696),
+        name: 'contestId',
+        type: 9,
+        flags: 34848,
+        indexId: const obx_int.IdUid(2, 6260422607718973800),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 2456150928184431114),
+        name: 'box',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 7376053079640164436),
+        name: 'attempts',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 1985235572027965437),
+        name: 'correct',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 3464609719955431602),
+        name: 'lastSeenAt',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(8, 8706715148572959607),
+    name: 'QuizRunEntity',
+    lastPropertyId: const obx_int.IdUid(6, 2435639127336292894),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 1486951890813997310),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 2992846815441304253),
+        name: 'finishedAt',
+        type: 10,
+        flags: 8,
+        indexId: const obx_int.IdUid(3, 8994548477133940273),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 431688524911848388),
+        name: 'mode',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 4613024009313156498),
+        name: 'correct',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 420618320678345182),
+        name: 'total',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 2435639127336292894),
+        name: 'daily',
+        type: 1,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -336,8 +484,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(5, 4857293011570521696),
-    lastIndexId: const obx_int.IdUid(0, 0),
+    lastEntityId: const obx_int.IdUid(8, 8706715148572959607),
+    lastIndexId: const obx_int.IdUid(3, 8994548477133940273),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [2459203016213673531],
@@ -446,18 +594,14 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final canonCategoryParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 26, '');
-        final nameParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 28, '');
-        final filmParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 30, '');
-        final filmIdParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 42, '');
-        final nomineeParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 44, '');
+        final nameParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 28, '');
+        final filmParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 30, '');
+        final filmIdParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 42, '');
+        final nomineeParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 44, '');
         final nomineeIdParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 46, '');
@@ -467,12 +611,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
           12,
           false,
         );
-        final detailParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 48, '');
-        final noteParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 50, '');
+        final detailParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 48, '');
+        final noteParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 50, '');
         final citationParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 52, '');
@@ -601,9 +743,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           rootOffset,
           16,
         );
-        final nameParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 6, '');
+        final nameParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
         final nomineeIdParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 8, '');
@@ -676,9 +817,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final titleParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 6, '');
+        final titleParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
         final domesticParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -697,9 +837,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           16,
           0,
         );
-        final urlParam = const obx_int.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 12, '');
+        final urlParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
         final object = BoxOfficeEntry(
           id: idParam,
           title: titleParam,
@@ -707,6 +846,204 @@ obx_int.ModelDefinition getObjectBoxModel() {
           international: internationalParam,
           worldwide: worldwideParam,
           url: urlParam,
+        );
+
+        return object;
+      },
+    ),
+    QuizAnswerEntity: obx_int.EntityDefinition<QuizAnswerEntity>(
+      model: _entities[4],
+      toOneRelations: (QuizAnswerEntity object) => [],
+      toManyRelations: (QuizAnswerEntity object) => {},
+      getId: (QuizAnswerEntity object) => object.id,
+      setId: (QuizAnswerEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (QuizAnswerEntity object, obx_int.Builder fbb) {
+        final answerIdOffset = fbb.writeString(object.answerId);
+        final deckOffset = fbb.writeString(object.deck);
+        final contestIdOffset = fbb.writeString(object.contestId);
+        final modeOffset = fbb.writeString(object.mode);
+        final outcomeOffset = fbb.writeString(object.outcome);
+        fbb.startTable(8);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, answerIdOffset);
+        fbb.addOffset(2, deckOffset);
+        fbb.addOffset(3, contestIdOffset);
+        fbb.addOffset(4, modeOffset);
+        fbb.addOffset(5, outcomeOffset);
+        fbb.addInt64(6, object.answeredAt.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = obx_int.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const obx_int.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final answerIdParam = const obx_int.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final deckParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final contestIdParam = const obx_int.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final modeParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
+        final outcomeParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 14, '');
+        final answeredAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const obx_int.Int64Reader().vTableGet(buffer, rootOffset, 16, 0),
+        );
+        final object = QuizAnswerEntity(
+          id: idParam,
+          answerId: answerIdParam,
+          deck: deckParam,
+          contestId: contestIdParam,
+          mode: modeParam,
+          outcome: outcomeParam,
+          answeredAt: answeredAtParam,
+        );
+
+        return object;
+      },
+    ),
+    QuizMasteryEntity: obx_int.EntityDefinition<QuizMasteryEntity>(
+      model: _entities[5],
+      toOneRelations: (QuizMasteryEntity object) => [],
+      toManyRelations: (QuizMasteryEntity object) => {},
+      getId: (QuizMasteryEntity object) => object.id,
+      setId: (QuizMasteryEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (QuizMasteryEntity object, obx_int.Builder fbb) {
+        final contestIdOffset = fbb.writeString(object.contestId);
+        fbb.startTable(7);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, contestIdOffset);
+        fbb.addInt64(2, object.box);
+        fbb.addInt64(3, object.attempts);
+        fbb.addInt64(4, object.correct);
+        fbb.addInt64(5, object.lastSeenAt?.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = obx_int.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final lastSeenAtValue = const obx_int.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          14,
+        );
+        final idParam = const obx_int.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final contestIdParam = const obx_int.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 6, '');
+        final boxParam = const obx_int.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          8,
+          0,
+        );
+        final attemptsParam = const obx_int.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          10,
+          0,
+        );
+        final correctParam = const obx_int.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          12,
+          0,
+        );
+        final lastSeenAtParam = lastSeenAtValue == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(lastSeenAtValue);
+        final object = QuizMasteryEntity(
+          id: idParam,
+          contestId: contestIdParam,
+          box: boxParam,
+          attempts: attemptsParam,
+          correct: correctParam,
+          lastSeenAt: lastSeenAtParam,
+        );
+
+        return object;
+      },
+    ),
+    QuizRunEntity: obx_int.EntityDefinition<QuizRunEntity>(
+      model: _entities[6],
+      toOneRelations: (QuizRunEntity object) => [],
+      toManyRelations: (QuizRunEntity object) => {},
+      getId: (QuizRunEntity object) => object.id,
+      setId: (QuizRunEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (QuizRunEntity object, obx_int.Builder fbb) {
+        final modeOffset = object.mode == null
+            ? null
+            : fbb.writeString(object.mode!);
+        fbb.startTable(7);
+        fbb.addInt64(0, object.id);
+        fbb.addInt64(1, object.finishedAt.millisecondsSinceEpoch);
+        fbb.addOffset(2, modeOffset);
+        fbb.addInt64(3, object.correct);
+        fbb.addInt64(4, object.total);
+        fbb.addBool(5, object.daily);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = obx_int.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const obx_int.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final finishedAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const obx_int.Int64Reader().vTableGet(buffer, rootOffset, 6, 0),
+        );
+        final modeParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 8);
+        final correctParam = const obx_int.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          10,
+          0,
+        );
+        final totalParam = const obx_int.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          12,
+          0,
+        );
+        final dailyParam = const obx_int.BoolReader().vTableGet(
+          buffer,
+          rootOffset,
+          14,
+          false,
+        );
+        final object = QuizRunEntity(
+          id: idParam,
+          finishedAt: finishedAtParam,
+          mode: modeParam,
+          correct: correctParam,
+          total: totalParam,
+          daily: dailyParam,
         );
 
         return object;
@@ -921,5 +1258,109 @@ class BoxOfficeEntry_ {
   /// See [BoxOfficeEntry.worldwide].
   static final worldwide = obx.QueryIntegerProperty<BoxOfficeEntry>(
     _entities[3].properties[5],
+  );
+}
+
+/// [QuizAnswerEntity] entity fields to define ObjectBox queries.
+class QuizAnswerEntity_ {
+  /// See [QuizAnswerEntity.id].
+  static final id = obx.QueryIntegerProperty<QuizAnswerEntity>(
+    _entities[4].properties[0],
+  );
+
+  /// See [QuizAnswerEntity.answerId].
+  static final answerId = obx.QueryStringProperty<QuizAnswerEntity>(
+    _entities[4].properties[1],
+  );
+
+  /// See [QuizAnswerEntity.deck].
+  static final deck = obx.QueryStringProperty<QuizAnswerEntity>(
+    _entities[4].properties[2],
+  );
+
+  /// See [QuizAnswerEntity.contestId].
+  static final contestId = obx.QueryStringProperty<QuizAnswerEntity>(
+    _entities[4].properties[3],
+  );
+
+  /// See [QuizAnswerEntity.mode].
+  static final mode = obx.QueryStringProperty<QuizAnswerEntity>(
+    _entities[4].properties[4],
+  );
+
+  /// See [QuizAnswerEntity.outcome].
+  static final outcome = obx.QueryStringProperty<QuizAnswerEntity>(
+    _entities[4].properties[5],
+  );
+
+  /// See [QuizAnswerEntity.answeredAt].
+  static final answeredAt = obx.QueryDateProperty<QuizAnswerEntity>(
+    _entities[4].properties[6],
+  );
+}
+
+/// [QuizMasteryEntity] entity fields to define ObjectBox queries.
+class QuizMasteryEntity_ {
+  /// See [QuizMasteryEntity.id].
+  static final id = obx.QueryIntegerProperty<QuizMasteryEntity>(
+    _entities[5].properties[0],
+  );
+
+  /// See [QuizMasteryEntity.contestId].
+  static final contestId = obx.QueryStringProperty<QuizMasteryEntity>(
+    _entities[5].properties[1],
+  );
+
+  /// See [QuizMasteryEntity.box].
+  static final box = obx.QueryIntegerProperty<QuizMasteryEntity>(
+    _entities[5].properties[2],
+  );
+
+  /// See [QuizMasteryEntity.attempts].
+  static final attempts = obx.QueryIntegerProperty<QuizMasteryEntity>(
+    _entities[5].properties[3],
+  );
+
+  /// See [QuizMasteryEntity.correct].
+  static final correct = obx.QueryIntegerProperty<QuizMasteryEntity>(
+    _entities[5].properties[4],
+  );
+
+  /// See [QuizMasteryEntity.lastSeenAt].
+  static final lastSeenAt = obx.QueryDateProperty<QuizMasteryEntity>(
+    _entities[5].properties[5],
+  );
+}
+
+/// [QuizRunEntity] entity fields to define ObjectBox queries.
+class QuizRunEntity_ {
+  /// See [QuizRunEntity.id].
+  static final id = obx.QueryIntegerProperty<QuizRunEntity>(
+    _entities[6].properties[0],
+  );
+
+  /// See [QuizRunEntity.finishedAt].
+  static final finishedAt = obx.QueryDateProperty<QuizRunEntity>(
+    _entities[6].properties[1],
+  );
+
+  /// See [QuizRunEntity.mode].
+  static final mode = obx.QueryStringProperty<QuizRunEntity>(
+    _entities[6].properties[2],
+  );
+
+  /// See [QuizRunEntity.correct].
+  static final correct = obx.QueryIntegerProperty<QuizRunEntity>(
+    _entities[6].properties[3],
+  );
+
+  /// See [QuizRunEntity.total].
+  static final total = obx.QueryIntegerProperty<QuizRunEntity>(
+    _entities[6].properties[4],
+  );
+
+  /// See [QuizRunEntity.daily].
+  static final daily = obx.QueryBooleanProperty<QuizRunEntity>(
+    _entities[6].properties[5],
   );
 }
