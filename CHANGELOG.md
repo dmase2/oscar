@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-31
+
 ### Added
 - Quiz statistics, opened from the quiz: day streak, totals, accuracy by kind of quiz,
   and mastery by award

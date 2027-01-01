@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 - 2026-12-31
+
+- New quiz questions on Oscar records: who has the most nominations or wins, and how many
+- Quiz statistics: your day streak, totals, accuracy by kind of quiz, and mastery by award
+- Oscar Statistics now counts shared nominations for each person, so many totals are higher
+- Oscar Statistics now ranks people only, not studios, and leaves out unofficial nominations
+- Nomination totals now match across the quiz, Oscar Statistics and the person lookup
+
 ## 1.4.0 - 2026-12-31
 
 - New Oscar Quiz: name the winner, the film or the ceremony, with hints and an optional timer
