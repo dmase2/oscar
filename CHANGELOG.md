@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-31
+
+### Fixed
+- Updating from Box Office Mojo works with the site's new page layout. It had found no
+  totals for newer films, and only the original release's for re-released ones
+- One film that can't be read, or a year with fewer than 200 films, no longer stops the
+  whole update. Films are saved as they arrive and fetched four at a time, with one
+  request each instead of two
+
 ## [1.5.0] - 2026-12-31
 
 ### Added

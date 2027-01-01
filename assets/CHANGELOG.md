@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1 - 2026-12-31
+
+- Fixed updating from Box Office Mojo, which stopped working when the site changed its pages
+- Re-released films now get their full box office totals, not just the original release's
+- Box office updates are faster, and one film that can't be read no longer stops the rest
+
 ## 1.5.0 - 2026-12-31
 
 - New quiz questions on Oscar records: who has the most nominations or wins, and how many
