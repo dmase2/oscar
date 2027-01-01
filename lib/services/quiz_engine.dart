@@ -4,6 +4,7 @@ import 'package:quiz_core/quiz_core.dart';
 
 import '../models/oscar_winner.dart';
 import '../models/quiz.dart';
+import 'oscar_records.dart';
 
 /// Writes questions from the nominee records. Pure Dart: the same records
 /// and seeded [Random] give the same questions.
@@ -12,7 +13,9 @@ import '../models/quiz.dart';
 /// or someone was nominated twice in a year. Where the data can't supply
 /// three wrong options, as in some early ceremonies, nothing is asked.
 class QuizEngine {
-  QuizEngine(List<OscarWinner> records) : contests = _contestsFrom(records);
+  QuizEngine(List<OscarWinner> nominations)
+    : contests = _contestsFrom(nominations),
+      records = findOscarRecords(nominations);
 
   /// How many options each question offers.
   static const int optionCount = 4;
@@ -30,8 +33,14 @@ class QuizEngine {
   /// Every award with a winner, oldest ceremony first.
   final List<OscarContest> contests;
 
-  late final Map<String, OscarContest> _byId = {
-    for (final c in contests) c.id: c,
+  /// The people with the most nominations and wins.
+  final List<OscarRecord> records;
+
+  /// Everything there is to ask about.
+  late final List<QuizSubject> subjects = [...contests, ...records];
+
+  late final Map<String, QuizSubject> _byId = {
+    for (final s in subjects) s.id: s,
   };
 
   late final Map<QuizAward, List<OscarContest>> _byAward = {
@@ -45,19 +54,27 @@ class QuizEngine {
   late final List<int> decades = {for (final c in contests) c.decade}.toList()
     ..sort();
 
-  OscarContest? byId(String id) => _byId[id];
+  QuizSubject? byId(String id) => _byId[id];
 
-  /// The contests [setup] can ask about.
-  List<OscarContest> poolFor(QuizSetup setup) => [
-    for (final c in contests)
-      if ((setup.topic == null || c.award.topic == setup.topic) &&
-          (setup.decade == null || c.decade == setup.decade) &&
-          (setup.onlyIds == null || setup.onlyIds!.contains(c.id)) &&
-          _modesOf(setup).any((mode) => _canAsk(mode, c)))
-        c,
+  /// What [setup] can ask about.
+  List<QuizSubject> poolFor(QuizSetup setup) => [
+    for (final s in subjects)
+      if (_fits(setup, s) &&
+          (setup.onlyIds == null || setup.onlyIds!.contains(s.id)) &&
+          _modesOf(setup).any((mode) => _canAsk(mode, s)))
+        s,
   ];
 
-  /// Up to [QuizSetup.length] questions, each about a different contest, so
+  static bool _fits(QuizSetup setup, QuizSubject subject) => switch (subject) {
+    OscarContest(:final award, :final decade) =>
+      (setup.topic == null || award.topic == setup.topic) &&
+          (setup.decade == null || decade == setup.decade),
+    OscarRecord(:final scope) =>
+      (setup.topic == null || scope.topic == setup.topic) &&
+          setup.decade == null,
+  };
+
+  /// Up to [QuizSetup.length] questions, each about a different subject, so
   /// one can't give away another. Empty when nothing fits the setup.
   List<Question> build(QuizSetup setup, {required Random random}) => buildQuiz(
     subjects: poolFor(setup),
@@ -83,27 +100,106 @@ class QuizEngine {
     ask: question,
   );
 
-  /// One question of [mode] about [contest], or null if the data can't
+  /// One question of [mode] about [subject], or null if the data can't
   /// support it.
-  Question? question(QuizMode mode, OscarContest contest, Random random) {
-    if (!_canAsk(mode, contest)) return null;
+  Question? question(QuizMode mode, QuizSubject subject, Random random) {
+    if (!_canAsk(mode, subject)) return null;
+    return switch (subject) {
+      OscarContest() => _aboutContest(mode, subject, random),
+      OscarRecord() =>
+        random.nextBool()
+            ? _whoHasMost(subject, random)
+            : _howMany(subject, random),
+    };
+  }
+
+  Question? _aboutContest(QuizMode mode, OscarContest contest, Random random) {
     final winner = contest.winners[random.nextInt(contest.winners.length)];
     return switch (mode) {
       QuizMode.winner => _winner(contest, winner, random),
       QuizMode.film => _film(contest, winner, random),
       QuizMode.ceremony => _ceremony(contest, winner, random),
+      QuizMode.record => null,
     };
   }
 
   static List<QuizMode> _modesOf(QuizSetup setup) =>
       setup.mode != null ? [setup.mode!] : QuizMode.values;
 
-  bool _canAsk(QuizMode mode, OscarContest contest) => switch (mode) {
+  bool _canAsk(QuizMode mode, QuizSubject subject) => switch (subject) {
+    OscarContest() => _canAskContest(mode, subject),
+    OscarRecord() =>
+      mode == QuizMode.record && subject.fewer.length >= optionCount - 1,
+  };
+
+  bool _canAskContest(QuizMode mode, OscarContest contest) => switch (mode) {
+    QuizMode.record => false,
     QuizMode.winner => contest.losingNames.length >= optionCount - 1,
     QuizMode.film =>
       !contest.award.isForFilm && contest.losingFilms.length >= optionCount - 1,
     QuizMode.ceremony => _byAward[contest.award]!.length >= optionCount,
   };
+
+  /// Offers the holder and three people with fewer, the closest first.
+  Question? _whoHasMost(OscarRecord record, Random random) {
+    final holder = record.holder;
+    final wrong = pickWrongAnswers(
+      subject: holder,
+      candidates: record.fewer,
+      count: optionCount - 1,
+      random: random,
+      idOf: (h) => h.id,
+      labelOf: (h) => h.name,
+      // Loosely, or the same three would always be offered.
+      tierOf: (h) => (holder.count - h.count) ~/ 4,
+    )..sort((a, b) => b.count.compareTo(a.count));
+    if (wrong.length < optionCount - 1) return null;
+    final verb = record.measure == RecordMeasure.wins ? 'won' : 'received';
+    final film = holder.films.isEmpty
+        ? null
+        : holder.films[random.nextInt(holder.films.length)];
+    return Question(
+      skill: QuizMode.record.name,
+      subjectId: record.id,
+      answerId: holder.id,
+      prompt: record.holdsRecord
+          ? 'Who has $verb the most ${record.what}?'
+          : 'Which of these people has $verb the most ${record.what}?',
+      hint: film == null ? null : 'One was for $film.',
+      explanation:
+          '${_total(record)} '
+          '${wrong.map((h) => '${h.name} has ${h.count}').join(', ')}.',
+      options: [
+        for (final h in [holder, ...wrong]..shuffle(random))
+          QuizOption(id: h.id, label: h.name),
+      ],
+    );
+  }
+
+  Question _howMany(OscarRecord record, Random random) {
+    final count = record.holder.count;
+    final near = [
+      for (var n = max(1, count - 4); n <= count + 4; n++)
+        if (n != count) n,
+    ]..shuffle(random);
+    final verb = record.measure == RecordMeasure.wins ? 'won' : 'received';
+    return Question(
+      skill: QuizMode.record.name,
+      subjectId: record.id,
+      answerId: '$count',
+      prompt: 'How many ${record.what} has ${record.holder.name} $verb?',
+      hint: count.isEven ? 'It is an even number.' : 'It is an odd number.',
+      explanation: _total(record),
+      options: [
+        for (final n in [count, ...near.take(optionCount - 1)]..sort())
+          QuizOption(id: '$n', label: '$n'),
+      ],
+    );
+  }
+
+  static String _total(OscarRecord record) =>
+      '${record.holder.name} has ${record.holder.count} ${record.what}, '
+      'through ${record.throughLabel}.';
 
   Question? _winner(OscarContest contest, OscarWinner winner, Random random) {
     final award = contest.award;

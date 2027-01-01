@@ -109,14 +109,12 @@ class QuizResultsView extends ConsumerWidget {
             if (review.isEmpty)
               const Text('Every answer was right without a hint.'),
             for (final id in review)
-              if (engine?.byId(id) case final contest?)
+              if (engine?.byId(id) case final subject?)
                 ListTile(
                   key: ValueKey('review_$id'),
                   contentPadding: EdgeInsets.zero,
-                  title: Text(contest.winnerNames.join(' and ')),
-                  subtitle: Text(
-                    '${contest.award.label}, ${contest.ceremonyLabel}',
-                  ),
+                  title: Text(subject.title),
+                  subtitle: Text(subject.subtitle),
                   trailing: Text(mastery?.levelOf(id)?.label ?? ''),
                 ),
           ],

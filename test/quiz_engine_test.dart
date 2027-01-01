@@ -26,6 +26,7 @@ void main() {
       hasLength(engine.contests.length),
     );
     for (final mode in QuizMode.values) {
+      if (mode == QuizMode.record) continue;
       var asked = 0;
       for (var seed = 0; seed < 3; seed++) {
         final random = Random(seed);
@@ -48,7 +49,7 @@ void main() {
 
   test('a tied winner is never a wrong option', () {
     // 41st ceremony: Katharine Hepburn and Barbra Streisand tied.
-    final tie = engine.byId('bestActress-41')!;
+    final tie = engine.byId('bestActress-41')! as OscarContest;
     const winners = {'Katharine Hepburn', 'Barbra Streisand'};
     expect(tie.winnerNames, winners);
     final answers = <String>{};
@@ -65,7 +66,7 @@ void main() {
 
   test('asks nothing with fewer than three losing nominees', () {
     // Best Picture had only two at the 1st ceremony.
-    final first = engine.byId('bestPicture-1')!;
+    final first = engine.byId('bestPicture-1')! as OscarContest;
     expect(engine.question(QuizMode.winner, first, Random(1)), isNull);
     expect(
       engine.poolFor(const QuizSetup(mode: QuizMode.winner)),
@@ -93,7 +94,7 @@ void main() {
     expect(questions, hasLength(10));
     for (final q in questions) {
       expect(q.skill, 'winner');
-      final contest = engine.byId(q.subjectId)!;
+      final contest = engine.byId(q.subjectId)! as OscarContest;
       expect(contest.award, QuizAward.director);
       expect(contest.decade, 1990);
     }
@@ -108,7 +109,7 @@ void main() {
     expect(first.toSet(), hasLength(dailyLength));
     expect(daily(MasteryBook.empty, DateTime(2026, 12, 31, 23)), first);
     for (final id in first) {
-      final contest = engine.byId(id)!;
+      final contest = engine.byId(id)! as OscarContest;
       expect(QuizEngine.dailyAwards, contains(contest.award));
       expect(contest.year, greaterThanOrEqualTo(QuizEngine.dailyFromYear));
     }

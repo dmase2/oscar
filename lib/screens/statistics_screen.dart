@@ -3,129 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/oscar_winner.dart';
 import '../services/database_service.dart';
+import '../services/nomination_tally.dart';
 import '../widgets/category_dropdown_widget.dart';
 import '../widgets/nominee_nominations_dialog.dart';
 import '../widgets/oscars_app_drawer_widget.dart';
-
-/// Holds statistics for nominees and winners.
-class _StatisticsResult {
-  final Map<String, Map<String, int>> nomineeCounts;
-  final Map<String, Map<String, int>> winnerCounts;
-  final Map<String, int> overallNominations;
-  final Map<String, int> overallWins;
-  _StatisticsResult({
-    required this.nomineeCounts,
-    required this.winnerCounts,
-    required this.overallNominations,
-    required this.overallWins,
-  });
-}
-
-/// Computes statistics for the current filter selection.
-_StatisticsResult _computeStatistics({
-  required String? selectedCategory,
-  required Map<String, List<OscarWinner>> byNomineeId,
-  required Map<String, Map<String, List<OscarWinner>>> byCategoryAndNominee,
-}) {
-  final nomineeCounts = <String, Map<String, int>>{};
-  final winnerCounts = <String, Map<String, int>>{};
-  final overallNominations = <String, int>{};
-  final overallWins = <String, int>{};
-
-  if (selectedCategory == 'ALL_OSCARS' || selectedCategory == null) {
-    for (final nomineeId in byNomineeId.keys) {
-      final nomineeMovies = byNomineeId[nomineeId]!;
-      final nomineeName = nomineeMovies.first.nominee;
-      if (nomineeName.trim().isEmpty) continue;
-      final overallNomPairs = <String>{};
-      final overallWinPairs = <String>{};
-      for (final movie in nomineeMovies) {
-        if ((movie.className?.toLowerCase() ?? '') == 'special') continue;
-        // Use filmId for proper movie distinction
-        final key = '${movie.canonCategory}|${movie.yearFilm}|${movie.filmId}';
-        overallNomPairs.add(key);
-        if (movie.winner) overallWinPairs.add(key);
-      }
-      overallNominations[nomineeName] = overallNomPairs.length;
-      overallWins[nomineeName] = overallWinPairs.length;
-      if (selectedCategory == null) {
-        for (final category
-            in nomineeMovies.map((m) => m.canonCategory).toSet()) {
-          final categoryMovies = nomineeMovies
-              .where((m) => m.canonCategory == category)
-              .toList();
-          final catNomPairs = <String>{};
-          final catWinPairs = <String>{};
-          for (final movie in categoryMovies) {
-            if ((movie.className?.toLowerCase() ?? '') == 'special') continue;
-            // Use filmId for proper movie distinction
-            final key =
-                '${movie.canonCategory}|${movie.yearFilm}|${movie.filmId}';
-            catNomPairs.add(key);
-            if (movie.winner) catWinPairs.add(key);
-          }
-          nomineeCounts.putIfAbsent(category, () => {});
-          winnerCounts.putIfAbsent(category, () => {});
-          nomineeCounts[category]![nomineeName] = catNomPairs.length;
-          winnerCounts[category]![nomineeName] = catWinPairs.length;
-        }
-      }
-    }
-  } else if (selectedCategory == 'ALL_ACTING') {
-    // Use className filtering for consistency with home screen
-    for (final nomineeId in byNomineeId.keys) {
-      final nomineeMovies = byNomineeId[nomineeId]!;
-      final actingMovies = nomineeMovies
-          .where((m) => m.className?.toLowerCase() == 'acting')
-          .toList();
-
-      if (actingMovies.isEmpty) continue;
-
-      final nomineeName = actingMovies.first.nominee;
-      if (nomineeName.trim().isEmpty) continue;
-
-      final nominationPairs = <String>{};
-      final winPairs = <String>{};
-      for (final movie in actingMovies) {
-        if ((movie.className?.toLowerCase() ?? '') == 'special') continue;
-        // Use filmId for proper movie distinction
-        final key = '${movie.canonCategory}|${movie.yearFilm}|${movie.filmId}';
-        nominationPairs.add(key);
-        if (movie.winner) winPairs.add(key);
-      }
-      nomineeCounts['ALL_ACTING'] ??= {};
-      winnerCounts['ALL_ACTING'] ??= {};
-      nomineeCounts['ALL_ACTING']![nomineeName] = nominationPairs.length;
-      winnerCounts['ALL_ACTING']![nomineeName] = winPairs.length;
-    }
-  } else {
-    final nomineeMap = byCategoryAndNominee[selectedCategory] ?? {};
-    for (final entry in nomineeMap.entries) {
-      final nomineeMovies = entry.value;
-      final nomineeName = nomineeMovies.first.nominee;
-      if (nomineeName.trim().isEmpty) continue;
-      final nominationPairs = <String>{};
-      final winPairs = <String>{};
-      for (final movie in nomineeMovies) {
-        if ((movie.className?.toLowerCase() ?? '') == 'special') continue;
-        // Use filmId for proper movie distinction
-        final key = '${movie.canonCategory}|${movie.yearFilm}|${movie.filmId}';
-        nominationPairs.add(key);
-        if (movie.winner) winPairs.add(key);
-      }
-      nomineeCounts[selectedCategory] ??= {};
-      winnerCounts[selectedCategory] ??= {};
-      nomineeCounts[selectedCategory]![nomineeName] = nominationPairs.length;
-      winnerCounts[selectedCategory]![nomineeName] = winPairs.length;
-    }
-  }
-  return _StatisticsResult(
-    nomineeCounts: nomineeCounts,
-    winnerCounts: winnerCounts,
-    overallNominations: overallNominations,
-    overallWins: overallWins,
-  );
-}
 
 /// Provider for the currently selected category filter.
 final _selectedCategoryProvider =
@@ -142,72 +23,49 @@ class _SelectedCategoryNotifier extends Notifier<String?> {
 
 /// Displays Oscar statistics with category and group filtering.
 class StatisticsScreen extends ConsumerStatefulWidget {
-  const StatisticsScreen({super.key});
+  /// What to count; the whole database when null. Passed in by tests.
+  final List<OscarWinner>? nominations;
+
+  const StatisticsScreen({super.key, this.nominations});
 
   @override
   ConsumerState<StatisticsScreen> createState() => _StatisticsScreenState();
 }
 
 class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
-  List<OscarWinner> _allWinners = const [];
-  Map<String, List<OscarWinner>> _byNomineeId = const {};
-  Map<String, Map<String, List<OscarWinner>>> _byCategoryAndNominee = const {};
-  List<String> _categoryList = const [];
-  late _StatisticsResult _stats;
-  String? _prevCategory;
+  late final List<OscarWinner> _nominations =
+      widget.nominations ?? DatabaseService.instance.getAllOscarWinners();
 
-  @override
-  void initState() {
-    super.initState();
-    _loadData();
-  }
-
-  void _loadData() {
-    final allWinners = DatabaseService.instance.getAllOscarWinners();
-    final byNomineeId = <String, List<OscarWinner>>{};
-    final byCategoryAndNominee = <String, Map<String, List<OscarWinner>>>{};
-    final byCategory = <String, List<OscarWinner>>{};
-    for (final winner in allWinners) {
-      if (winner.nomineeId.trim().isEmpty) continue;
-      byNomineeId.putIfAbsent(winner.nomineeId, () => []).add(winner);
-      byCategory.putIfAbsent(winner.canonCategory, () => []).add(winner);
-      byCategoryAndNominee
-          .putIfAbsent(winner.canonCategory, () => {})
-          .putIfAbsent(winner.nomineeId, () => [])
-          .add(winner);
+  late final Map<String, List<OscarWinner>> _byCategory = () {
+    final out = <String, List<OscarWinner>>{};
+    for (final n in _nominations) {
+      if (n.nomineeId.trim().isNotEmpty) (out[n.canonCategory] ??= []).add(n);
     }
-    _allWinners = allWinners;
-    _byNomineeId = byNomineeId;
-    _byCategoryAndNominee = byCategoryAndNominee;
-    _categoryList = byCategory.keys.toList();
-    _stats = _computeStatistics(
-      selectedCategory: null,
-      byNomineeId: _byNomineeId,
-      byCategoryAndNominee: _byCategoryAndNominee,
-    );
-  }
+    return out;
+  }();
+  late final List<String> _categoryList = _byCategory.keys.toList();
+
+  // Counted once each, when first shown.
+  late final List<PersonTally> _overall = tallyPeople(_nominations);
+  late final List<PersonTally> _acting = tallyPeople(
+    _nominations.where((n) => n.className?.toLowerCase() == 'acting'),
+  );
+  final _categoryTallies = <String, List<PersonTally>>{};
+
+  /// Includes sci-tech awards, which have categories of their own but don't
+  /// count toward the overall totals.
+  List<PersonTally> _inCategory(String category) =>
+      _categoryTallies[category] ??= tallyPeople(
+        _byCategory[category] ?? const [],
+        includeSciTech: true,
+      );
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final selectedCategory = ref.watch(_selectedCategoryProvider);
 
-    // Recompute only when selectedCategory changes, not on every rebuild
-    if (_prevCategory != selectedCategory) {
-      _prevCategory = selectedCategory;
-      _stats = _computeStatistics(
-        selectedCategory: selectedCategory,
-        byNomineeId: _byNomineeId,
-        byCategoryAndNominee: _byCategoryAndNominee,
-      );
-    }
-
-    final allWinners = _allWinners;
     final categoryList = _categoryList;
-    final nomineeCounts = _stats.nomineeCounts;
-    final winnerCounts = _stats.winnerCounts;
-    final overallNominations = _stats.overallNominations;
-    final overallWins = _stats.overallWins;
 
     return Scaffold(
       appBar: AppBar(
@@ -236,8 +94,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                     context,
                     theme,
                     'Top Oscar Nominees (All Categories)',
-                    overallNominations,
-                    allWinners,
+                    _overall,
                     'nominations',
                     categoryFilter: null, // All categories, no filter
                   ),
@@ -246,8 +103,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                     context,
                     theme,
                     'Top Oscar Winners (All Categories)',
-                    overallWins,
-                    allWinners,
+                    _overall,
                     'wins',
                     categoryFilter: null, // All categories, no filter
                   ),
@@ -256,8 +112,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                     context,
                     theme,
                     'Top Acting Nominees',
-                    nomineeCounts['ALL_ACTING'] ?? {},
-                    allWinners,
+                    _acting,
                     'nominations',
                     categoryFilter: 'ALL_ACTING', // Special acting filter
                   ),
@@ -266,8 +121,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                     context,
                     theme,
                     'Top Acting Winners',
-                    winnerCounts['ALL_ACTING'] ?? {},
-                    allWinners,
+                    _acting,
                     'wins',
                     categoryFilter: 'ALL_ACTING', // Special acting filter
                   ),
@@ -280,14 +134,13 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                     ),
                   ),
                   for (final cat in categoryList)
-                    if (selectedCategory == null || selectedCategory == cat)
+                    if (selectedCategory == cat ||
+                        selectedCategory == null && _inCategory(cat).isNotEmpty)
                       _buildCategorySection(
                         context,
                         theme,
                         cat,
-                        nomineeCounts[cat] ?? {},
-                        winnerCounts[cat] ?? {},
-                        allWinners,
+                        _inCategory(cat),
                         selectedCategory == null ? 10 : 5,
                       ),
                   if (selectedCategory == null) ...[
@@ -296,8 +149,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                       context,
                       theme,
                       'Overall Top Nominees',
-                      overallNominations,
-                      allWinners,
+                      _overall,
                       'nominations',
                       categoryFilter: null, // Overall stats, no filter
                     ),
@@ -306,8 +158,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                       context,
                       theme,
                       'Overall Top Winners',
-                      overallWins,
-                      allWinners,
+                      _overall,
                       'wins',
                       categoryFilter: null, // Overall stats, no filter
                     ),
@@ -326,9 +177,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     BuildContext context,
     ThemeData theme,
     String category,
-    Map<String, int> nominations,
-    Map<String, int> wins,
-    List<OscarWinner> allWinners,
+    List<PersonTally> people,
     int topCount,
   ) {
     return Column(
@@ -344,127 +193,92 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 2),
-          child: Text(
-            'Top Nominations:',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
+        if (people.isEmpty)
+          const Text('No people are nominated by name in this category.')
+        else ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 2),
+            child: Text(
+              'Top Nominations:',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
-        ),
-        ..._getTopWithTies(nominations, topCount).map(
-          (e) => _buildNomineeEntry(
-            context,
-            theme,
-            e.key,
-            e.value,
-            'nominations',
-            allWinners,
-            true,
-            category, // Pass the specific category
+          ..._getTopWithTies(people, 'nominations', topCount).map(
+            (p) =>
+                _buildNomineeEntry(context, theme, p, 'nominations', category),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 2),
-          child: Text(
-            'Top Winners:',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 2),
+            child: Text(
+              'Top Winners:',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
-        ),
-        ..._getTopWithTies(wins, topCount).map(
-          (e) => _buildNomineeEntry(
-            context,
-            theme,
-            e.key,
-            e.value,
+          ..._getTopWithTies(
+            people,
             'wins',
-            allWinners,
-            true,
-            category, // Pass the specific category
-          ),
-        ),
+            topCount,
+          ).map((p) => _buildNomineeEntry(context, theme, p, 'wins', category)),
+        ],
       ],
     );
   }
 
-  /// Builds a clickable or plain nominee entry row.
+  static int _count(PersonTally person, String type) =>
+      type == 'wins' ? person.wins : person.nominations;
+
+  /// Builds a nominee row that opens their nominations.
   Widget _buildNomineeEntry(
     BuildContext context,
     ThemeData theme,
-    String nomineeName,
-    int count,
+    PersonTally person,
     String type,
-    List<OscarWinner> allWinners,
-    bool isClickable,
-    String? categoryFilter, // Add category filter parameter
+    String? categoryFilter,
   ) {
-    final widget = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2.0),
-      child: Text(
-        '$nomineeName: $count $type',
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurface,
-          decoration: isClickable ? TextDecoration.underline : null,
+    return InkWell(
+      onTap: () => showDialog(
+        context: context,
+        builder: (context) => NomineeNominationsDialog(
+          nominee: person.name,
+          nomineeId: person.id,
+          categoryFilter: categoryFilter,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2.0),
+        child: Text(
+          '${person.name}: ${_count(person, type)} $type',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurface,
+            decoration: TextDecoration.underline,
+          ),
         ),
       ),
     );
-
-    if (!isClickable) return widget;
-
-    return InkWell(
-      onTap: () {
-        final nomineeId = allWinners
-            .firstWhere(
-              (w) => w.nominee == nomineeName,
-              orElse: () => OscarWinner(
-                yearFilm: 0,
-                yearCeremony: 0,
-                ceremony: 0,
-                category: '',
-                canonCategory: '',
-                name: '',
-                film: '',
-                filmId: '',
-                nominee: '',
-                nomineeId: '',
-                winner: false,
-                detail: '',
-                note: '',
-                citation: '',
-              ),
-            )
-            .nomineeId;
-        if (nomineeId.isNotEmpty) {
-          showDialog(
-            context: context,
-            builder: (context) => NomineeNominationsDialog(
-              nominee: nomineeName,
-              nomineeId: nomineeId,
-              categoryFilter: categoryFilter,
-            ),
-          );
-        }
-      },
-      child: widget,
-    );
   }
 
-  /// Returns the top N entries, including ties at the cutoff.
-  List<MapEntry<String, int>> _getTopWithTies(Map<String, int> map, int n) {
-    if (map.isEmpty) return [];
-    final entries = map.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    if (entries.length <= n) return entries;
-    final cutoff = entries[n - 1].value;
-    final result = entries.take(n).toList();
-    result.addAll(entries.skip(n).where((e) => e.value == cutoff));
-    final seen = <String>{};
-    return result.where((e) => seen.add(e.key)).toList();
+  /// Returns the top [n] people, including ties at the cutoff. People with
+  /// none are left out.
+  List<PersonTally> _getTopWithTies(
+    List<PersonTally> people,
+    String type,
+    int n,
+  ) {
+    final sorted =
+        people.where((p) => p.name.isNotEmpty && _count(p, type) > 0).toList()
+          ..sort((a, b) {
+            final byCount = _count(b, type).compareTo(_count(a, type));
+            return byCount != 0 ? byCount : a.name.compareTo(b.name);
+          });
+    if (sorted.length <= n) return sorted;
+    final cutoff = _count(sorted[n - 1], type);
+    return sorted.takeWhile((p) => _count(p, type) >= cutoff).toList();
   }
 
   /// Builds a section for top nominees or winners.
@@ -472,8 +286,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     BuildContext context,
     ThemeData theme,
     String title,
-    Map<String, int> data,
-    List<OscarWinner> allWinners,
+    List<PersonTally> people,
     String type, {
     String? categoryFilter, // Add optional named category filter
   }) {
@@ -487,17 +300,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
             color: theme.colorScheme.onSurface,
           ),
         ),
-        ..._getTopWithTies(data, 10).map(
-          (e) => _buildNomineeEntry(
-            context,
-            theme,
-            e.key,
-            e.value,
-            type,
-            allWinners,
-            true,
-            categoryFilter, // Pass the category filter
-          ),
+        ..._getTopWithTies(people, type, 10).map(
+          (p) => _buildNomineeEntry(context, theme, p, type, categoryFilter),
         ),
       ],
     );

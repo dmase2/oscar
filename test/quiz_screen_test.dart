@@ -243,6 +243,118 @@ void main() {
     expect(find.byKey(const ValueKey('results_save_failed')), findsOneWidget);
   });
 
+  testWidgets('a record quiz skips the decade, and plays to its results', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      _FakeStore(),
+      records: [
+        // Person 0 has one nomination, person 5 has six.
+        for (var person = 0; person < 6; person++)
+          for (var i = 0; i <= person; i++)
+            OscarWinner(
+              yearFilm: 1990 + i,
+              yearCeremony: 1991 + i,
+              ceremony: 63 + i,
+              className: 'Acting',
+              category: 'ACTOR IN A LEADING ROLE',
+              canonCategory: 'ACTOR IN A LEADING ROLE',
+              name: 'Person $person',
+              film: 'Film $person$i',
+              filmId: 'tt$person$i',
+              nominee: 'Person $person',
+              nomineeId: 'nm$person',
+              winner: person == 5,
+              detail: '',
+              note: '',
+              citation: '',
+            ),
+      ],
+    );
+    await tapKey(tester, 'mode_winner');
+    await tapKey(tester, 'setup_topic_films');
+    await tapKey(tester, 'setup_decade_1990');
+    await tapKey(tester, 'setup_mode_record');
+    expect(find.text('Decade'), findsNothing);
+    expect(find.byKey(const ValueKey('setup_topic_films')), findsNothing);
+    await tapKey(tester, 'setup_length_5');
+    await tapKey(tester, 'setup_start');
+    expect(session().questions.map((q) => q.skill).toSet(), {'record'});
+
+    await answer(tester, right: false);
+    final missed = session().current.subjectId;
+    await tapKey(tester, 'quiz_end');
+    final row = find.byKey(ValueKey('review_$missed'));
+    await tester.scrollUntilVisible(
+      row,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.descendant(of: row, matching: find.textContaining('nominations')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('statistics show the streak, accuracy and mastery', (
+    tester,
+  ) async {
+    final store = _FakeStore();
+    store.runs.addAll([
+      QuizRun(
+        finishedAt: DateTime(2026, 12, 29),
+        correct: 4,
+        total: 5,
+        daily: true,
+      ),
+      QuizRun(
+        finishedAt: DateTime(2026, 12, 30),
+        skill: 'film',
+        correct: 1,
+        total: 10,
+      ),
+    ]);
+    for (var i = 0; i < 4; i++) {
+      await store.recordAnswer(
+        AnswerEvent(
+          id: '$i',
+          deck: quizDeck,
+          subjectId: 'bestActor-63',
+          skill: 'winner',
+          outcome: AnswerOutcome.correct,
+          at: DateTime(2026, 12, 30),
+        ),
+      );
+    }
+    await open(tester, store, theme: OscarTheme.darkTheme);
+    await tapKey(tester, 'quiz_stats');
+
+    expect(find.text('2 days in a row'), findsOneWidget);
+    expect(
+      find.text('Best: 2 days · Play today to keep it going'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('2 quizzes · 15 answered · 33% right · 1 daily five'),
+      findsOneWidget,
+    );
+    expect(find.text('1 of 10 right'), findsOneWidget);
+    expect(find.text('4 of 5 right'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('1 mastered, 0 familiar, 0 learning of 12'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+  });
+
+  testWidgets('statistics before any quiz', (tester) async {
+    await open(tester, _FakeStore());
+    await tapKey(tester, 'quiz_stats');
+    expect(find.text('No streak yet'), findsOneWidget);
+    expect(find.text('No quizzes finished yet.'), findsOneWidget);
+  });
+
   testWidgets('explains when there is no data', (tester) async {
     await open(tester, _FakeStore(), records: []);
     expect(find.textContaining('No Oscar data is loaded'), findsOneWidget);

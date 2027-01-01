@@ -35,6 +35,20 @@ class _QuizSetupSheetState extends ConsumerState<QuizSetupSheet> {
     _problem = null;
   });
 
+  /// Records have no film awards and span every decade, so those choices are
+  /// cleared along with their chips.
+  void _changeMode(QuizMode? mode) {
+    final next = _setup.copyWith(mode: () => mode);
+    _change(
+      mode == QuizMode.record
+          ? next.copyWith(
+              topic: () => next.topic == QuizTopic.films ? null : next.topic,
+              decade: () => null,
+            )
+          : next,
+    );
+  }
+
   void _start() {
     if (ref.read(quizControllerProvider.notifier).start(_setup)) {
       Navigator.of(context).pop();
@@ -50,6 +64,7 @@ class _QuizSetupSheetState extends ConsumerState<QuizSetupSheet> {
     final engine = ref.watch(quizEngineProvider).value;
     if (engine == null) return const SizedBox.shrink();
     final pool = engine.poolFor(_setup).length;
+    final records = _setup.mode == QuizMode.record;
 
     Widget label(String s) => Padding(
       padding: const EdgeInsets.only(
@@ -84,29 +99,32 @@ class _QuizSetupSheetState extends ConsumerState<QuizSetupSheet> {
                 key: ValueKey('setup_mode_${m?.name ?? 'mixed'}'),
                 label: m?.label ?? 'Mixed',
                 selected: _setup.mode == m,
-                onSelected: () => _change(_setup.copyWith(mode: () => m)),
+                onSelected: () => _changeMode(m),
               ),
           ]),
           label('Awards'),
           chips([
             for (final t in <QuizTopic?>[null, ...QuizTopic.values])
-              OptionChip(
-                key: ValueKey('setup_topic_${t?.name ?? 'all'}'),
-                label: t?.label ?? 'All',
-                selected: _setup.topic == t,
-                onSelected: () => _change(_setup.copyWith(topic: () => t)),
-              ),
+              if (!records || t != QuizTopic.films)
+                OptionChip(
+                  key: ValueKey('setup_topic_${t?.name ?? 'all'}'),
+                  label: t?.label ?? 'All',
+                  selected: _setup.topic == t,
+                  onSelected: () => _change(_setup.copyWith(topic: () => t)),
+                ),
           ]),
-          label('Decade'),
-          chips([
-            for (final d in <int?>[null, ...engine.decades])
-              OptionChip(
-                key: ValueKey('setup_decade_${d ?? 'all'}'),
-                label: d == null ? 'All' : '${d}s',
-                selected: _setup.decade == d,
-                onSelected: () => _change(_setup.copyWith(decade: () => d)),
-              ),
-          ]),
+          if (!records) ...[
+            label('Decade'),
+            chips([
+              for (final d in <int?>[null, ...engine.decades])
+                OptionChip(
+                  key: ValueKey('setup_decade_${d ?? 'all'}'),
+                  label: d == null ? 'All' : '${d}s',
+                  selected: _setup.decade == d,
+                  onSelected: () => _change(_setup.copyWith(decade: () => d)),
+                ),
+            ]),
+          ],
           label('Length'),
           chips([
             for (final n in QuizSetup.lengths)

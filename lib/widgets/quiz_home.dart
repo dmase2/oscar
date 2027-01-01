@@ -5,8 +5,10 @@ import 'package:quiz_core/quiz_core.dart';
 import '../design_system/design_system.dart';
 import '../models/quiz.dart';
 import '../providers/quiz_providers.dart';
+import '../screens/quiz_stats_screen.dart';
 import '../services/quiz_engine.dart';
 import 'oscars_app_drawer_widget.dart';
+import 'quiz_mode_icon.dart';
 import 'quiz_setup_sheet.dart';
 
 /// The quiz screen when no quiz is running: the daily five, mastery so far,
@@ -62,6 +64,17 @@ class _Content extends StatelessWidget {
       const _DailyCard(),
       const SizedBox(height: OscarDesignTokens.space6),
       _MasterySummary(engine),
+      ListTile(
+        key: const ValueKey('quiz_stats'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.bar_chart),
+        title: const Text('Quiz statistics'),
+        subtitle: const Text('Your streak, accuracy and mastery by award.'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const QuizStatsScreen()),
+        ),
+      ),
       const SizedBox(height: OscarDesignTokens.space6),
       Semantics(
         header: true,
@@ -74,12 +87,7 @@ class _Content extends StatelessWidget {
         ListTile(
           key: ValueKey('mode_${mode?.name ?? 'mixed'}'),
           contentPadding: EdgeInsets.zero,
-          leading: Icon(switch (mode) {
-            null => Icons.shuffle,
-            QuizMode.winner => Icons.emoji_events,
-            QuizMode.film => Icons.movie,
-            QuizMode.ceremony => Icons.calendar_today,
-          }),
+          leading: Icon(quizModeIcon(mode)),
           title: Text(mode?.label ?? 'Mixed'),
           subtitle: Text(mode?.description ?? 'A bit of everything.'),
           trailing: const Icon(Icons.chevron_right),
@@ -166,7 +174,7 @@ class _MasterySummary extends ConsumerWidget {
     final text = theme.textTheme;
     final mastery = ref.watch(quizMasteryProvider);
     final counts = (mastery.value ?? MasteryBook.empty).countLevels(
-      engine.contests.map((c) => c.id),
+      engine.subjects.map((s) => s.id),
     );
 
     return Column(
@@ -182,8 +190,9 @@ class _MasterySummary extends ConsumerWidget {
           const Text('Your quiz progress could not be read.')
         else ...[
           Text(
-            'Across ${engine.contests.length} awards. Four right answers in '
-            'a row, without a hint, master one.',
+            'Across ${engine.contests.length} awards and '
+            '${engine.records.length} records. Four right answers in a row, '
+            'without a hint, master one.',
             style: text.bodySmall,
           ),
           const SizedBox(height: OscarDesignTokens.space2),

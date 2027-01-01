@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Quiz statistics, opened from the quiz: day streak, totals, accuracy by kind of quiz,
+  and mastery by award
+- Quiz questions on Oscar records: who has the most nominations or wins overall, for
+  acting, and for each acting and directing award, and how many they have
+
+### Fixed
+- Oscar Statistics, the nominations dialog and the person lookup now count nominations
+  the same way as the quiz. Shared nominations count for each person, and unofficial
+  nominations no longer count. Overall totals also leave out sci-tech awards, and the
+  statistics rank people only, not studios or unknown nominees
+
 ## [1.4.0] - 2026-12-31
 
 ### Added

@@ -3,6 +3,7 @@ import 'package:oscars/design_system/components/oscar_button.dart';
 import 'package:oscars/design_system/tokens.dart';
 import 'package:oscars/models/oscar_winner.dart';
 import 'package:oscars/services/database_service.dart';
+import 'package:oscars/services/nomination_tally.dart';
 import 'package:oscars/services/nominee_nominations_service.dart';
 import 'package:oscars/widgets/summary_chip_widget.dart';
 
@@ -52,24 +53,10 @@ class _NomineeNominationsDialogState extends State<NomineeNominationsDialog> {
     }).toList();
 
     if (widget.categoryFilter != null) {
-      final regularNominations = _movies
-          .where((m) => m.className?.toLowerCase() != 'special')
-          .toList();
-      final specialAwardsList = _movies
-          .where((m) => m.className?.toLowerCase() == 'special')
-          .toList();
-
-      final nominationPairs = <String>{};
-      final winPairs = <String>{};
-      for (final movie in regularNominations) {
-        final key = '${movie.canonCategory}|${movie.yearFilm}|${movie.filmId}';
-        nominationPairs.add(key);
-        if (movie.winner) winPairs.add(key);
-      }
-
-      _displayNominations = nominationPairs.length;
-      _displayWins = winPairs.length;
-      _displaySpecialAwards = specialAwardsList.length;
+      final counts = countNominations(_movies, includeSciTech: true);
+      _displayNominations = counts.nominations;
+      _displayWins = counts.wins;
+      _displaySpecialAwards = _movies.where(isSpecialAward).length;
     } else {
       _displayNominations = stats.nominations;
       _displayWins = stats.wins;
@@ -146,10 +133,14 @@ class _NomineeNominationsDialogState extends State<NomineeNominationsDialog> {
                       subtitle: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            '${m.yearFilm} - ${m.category}',
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 2,
+                          Expanded(
+                            child: Text(
+                              '${m.yearFilm} - ${m.category}'
+                              // Says why it isn't in the count above.
+                              '${isUnofficialNomination(m) && !m.winner ? ' (not an official nomination)' : ''}',
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
+                            ),
                           ),
                           const SizedBox(width: 8),
                           if (m.winner) const Text('🏆'),
